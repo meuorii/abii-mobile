@@ -29,5 +29,5 @@ export default function AbiiTestScreen() {
 }
 
 const styles = StyleSheet.create({
-  stage: { alignItems: "center", backgroundColor: colors.secondarySurface, borderRadius: radius.card, padding: spacing.lg },
+  stage: { alignItems: "center", backgroundColor: colors.secondarySurface, borderRadius: radius.card, paddingTop: spacing.lg, paddingHorizontal: spacing.lg, overflow: "hidden" },
 });

@@ -23,8 +23,8 @@ export async function api<T>(path: string, { method = "GET", body, token }: { me
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
-    const data = (await response.json().catch(() => null)) as (T & { message?: string }) | null;
-    if (!response.ok || !data) throw new ApiError(data?.message ?? "The server sent an unexpected response.", response.status);
+    const data = (await response.json().catch(() => null)) as (T & { message?: string; error?: string }) | null;
+    if (!response.ok || !data) throw new ApiError(data?.message ?? data?.error ?? "The server sent an unexpected response.", response.status);
     return data;
   } catch (error) {
     if (error instanceof ApiError) throw error;
