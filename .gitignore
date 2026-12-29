@@ -1,0 +1,12 @@
+node_modules/
+.expo/
+dist/
+expo-env.d.ts
+.env
+.env.*
+!.env.example
+*.log
+_to_delete/
+
+# Downloaded tool binary, not source
+.agents/skills/impeccable/scripts/bin/
