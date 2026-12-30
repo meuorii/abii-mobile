@@ -29,18 +29,26 @@ type Props = {
   visible?: boolean;
   /** Each frame is parsed again, so grids use a low rate. */
   fps?: number;
+  /** Milliseconds before it starts moving, so a grid does not start all at once. */
+  delay?: number;
   /** Screen reader text. Leave empty when the art is decoration. */
   label?: string;
 };
 
-export function BadgeArt({ id, size, locked = false, visible = true, fps = 12, label = "" }: Props) {
+export function BadgeArt({ id, size, locked = false, visible = true, fps = 12, delay = 0, label = "" }: Props) {
   const reduced = useLiveReducedMotion();
   const foreground = useForeground();
   const moves = !locked && !reduced && visible && foreground;
   const [ref, onScreen] = useOnScreen(moves);
   const [seconds, setSeconds] = useState(() => badgeStill(id));
-  const draw = useCallback((played: number) => setSeconds(played % BADGE_DURATION), []);
-  useClock(moves && onScreen, fps, draw);
+  // Starts from the still pose, so nothing jumps when the movement begins.
+  const draw = useCallback((played: number) => setSeconds((badgeStill(id) + played) % BADGE_DURATION), [id]);
+  const [ready, setReady] = useState(delay === 0);
+  useEffect(() => {
+    const timer = setTimeout(() => setReady(true), delay);
+    return () => clearTimeout(timer);
+  }, [delay]);
+  useClock(moves && onScreen && ready, fps, draw);
 
   const frame = badgeFrame(id, locked || reduced ? badgeStill(id) : seconds);
   const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${locked ? grey(frame) : frame}</svg>`;

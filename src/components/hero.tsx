@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import type { AbiiMood } from "@/mascot/abii-frames";
 import { AbiiMascot } from "@/mascot/abii-mascot";
 import { colors, radius, sizes, spacing, type } from "@/theme";
+import { Rise } from "./entrance";
 import { Icon } from "./icon";
 
 type Props = {
@@ -26,7 +27,7 @@ export function Hero({ eyebrow, title, description, mood = "idle", right, back }
   const mascot = Math.round(Math.min(184, width * 0.46));
   return (
     <View style={[styles.hero, { minHeight: sizes.hero + insets.top, paddingTop: insets.top }]}>
-      <View style={styles.text}>
+      <Rise style={styles.text}>
         {back ? (
           <Pressable style={styles.back} accessibilityRole="button" accessibilityLabel={`Back to ${back.label}`} onPress={back.onPress}>
             <Icon name="back" size={18} color={colors.onBlush} />
@@ -36,8 +37,8 @@ export function Hero({ eyebrow, title, description, mood = "idle", right, back }
         {eyebrow ? <Text style={type.eyebrow}>{eyebrow}</Text> : null}
         <Text style={type.heading} accessibilityRole="header">{title}</Text>
         {description ? <Text style={[type.muted, styles.description]}>{description}</Text> : null}
-      </View>
-      <View style={[styles.right, { width: mascot }]}>{right ?? <AbiiMascot mood={mood} size={mascot} visible={focused} />}</View>
+      </Rise>
+      <Rise style={[styles.right, { width: mascot }]}>{right ?? <AbiiMascot mood={mood} size={mascot} visible={focused} />}</Rise>
     </View>
   );
 }

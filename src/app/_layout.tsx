@@ -8,6 +8,7 @@ import { AccountFlowProvider } from "@/auth/flow";
 import { SessionProvider, useSession } from "@/auth/session";
 import { Splash } from "@/components/splash";
 import { ToastProvider } from "@/components/toast";
+import { duration } from "@/motion";
 import { colors, fonts } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
@@ -68,7 +69,8 @@ function Routes() {
             <Stack.Screen name="review-setup" options={{ headerShown: false }} />
             <Stack.Screen name="quiz/[sessionId]" options={{ headerShown: false, gestureEnabled: false }} />
             {["progress", "badges", "settings"].map((name) => (
-              <Stack.Screen key={name} name={name} options={{ headerShown: false }} />
+              // Their blocks do the arriving, like on the tabs; the stack only cross-fades.
+              <Stack.Screen key={name} name={name} options={{ headerShown: false, animation: "fade", animationDuration: duration.tab }} />
             ))}
           </Stack.Protected>
           <Stack.Protected guard={state.status === "signedOut"}>

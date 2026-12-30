@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/auth/session";
 import { ApiError } from "@/lib/api";
 import { useForeground } from "@/mascot/use-motion";
+import { playSound } from "@/sounds";
 import { answerPayload, autoDelay, feedback, truthJudgment, type Prefs, type Question, type Result } from "@/quiz/logic";
 import { KIND_LABELS } from "@/quiz/session";
 import { colors, radius, shadows, sizes, spacing, type } from "@/theme";
@@ -107,8 +108,10 @@ export function QuestionCard({ sessionId, question, result, isLast, prefs, top, 
     setBusy(true);
     setError("");
     try {
-      const data = await request<{ result: Result; mastery?: Record<number, number> }>(`/api/quiz/${sessionId}/answer`, { method: "POST", body: { questionIndex: question.index, ...payload } });
+      const data = await request<{ result: Result; mastery?: Record<number, number>; duplicate?: boolean }>(`/api/quiz/${sessionId}/answer`, { method: "POST", body: { questionIndex: question.index, ...payload } });
       void Haptics.notificationAsync(data.result.correct ? Haptics.NotificationFeedbackType.Success : Haptics.NotificationFeedbackType.Error);
+      // Sound only for a newly graded answer, never a repeat of a saved one.
+      if (!data.duplicate) void playSound(data.result.correct ? "correct" : "wrong");
       onDraft(false);
       setGuide(false);
       scroll.current?.scrollTo({ y: 0, animated: true });

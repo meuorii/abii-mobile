@@ -54,11 +54,18 @@ export function IconButton({ icon, label, onPress, variant = "outline" }: { icon
   );
 }
 
-export function Notice({ tone, children }: { tone: "success" | "error"; children: string }) {
+const NOTICE = {
+  success: { background: colors.successBg, color: colors.successText, prefix: "Success: " },
+  error: { background: colors.errorBg, color: colors.errorText, prefix: "Error: " },
+  info: { background: colors.secondarySurface, color: colors.foreground, prefix: "" },
+};
+
+export function Notice({ tone, children }: { tone: keyof typeof NOTICE; children: string }) {
+  const look = NOTICE[tone];
   return (
-    <View style={[styles.notice, { backgroundColor: tone === "success" ? colors.successBg : colors.errorBg }]} accessibilityLiveRegion="polite">
-      <Text style={[type.label, { color: tone === "success" ? colors.successText : colors.errorText }]}>
-        {tone === "success" ? "Success: " : "Error: "}{children}
+    <View style={[styles.notice, { backgroundColor: look.background }]} accessibilityLiveRegion="polite">
+      <Text style={[type.label, { color: look.color }]}>
+        {look.prefix}{children}
       </Text>
     </View>
   );

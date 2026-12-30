@@ -1,6 +1,6 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useEffect, useRef, useState } from "react";
-import { BackHandler, KeyboardAvoidingView, StyleSheet, Switch, Text, View } from "react-native";
+import { BackHandler, KeyboardAvoidingView, StyleSheet, Text, View } from "react-native";
 import Animated from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/auth/session";
@@ -13,12 +13,14 @@ import { QuestionCard } from "@/components/question-card";
 import { QuizResults } from "@/components/quiz-results";
 import { SegmentedTabs } from "@/components/segmented-tabs";
 import { ConfirmSheet } from "@/components/sheets";
+import { ToggleRow } from "@/components/toggle-row";
 import { Button, Notice } from "@/components/ui";
 import { ApiError } from "@/lib/api";
 import { cssEaseOut, duration } from "@/motion";
 import { firstUnanswered, roundProgress, SECONDS, type Prefs, type Result } from "@/quiz/logic";
 import { usePrefs } from "@/quiz/prefs";
 import type { Session } from "@/quiz/session";
+import { playSound, useSoundsEnabled } from "@/sounds";
 import { colors, radius, shadows, sizes, spacing, type } from "@/theme";
 
 export default function QuizScreen() {
@@ -75,6 +77,7 @@ function Play({ session, onSession, prefs, onPrefs }: { session: Session; onSess
   const dirty = useRef(false);
   const busy = useRef(false);
   const [settings, setSettings] = useState(false);
+  const [sounds, setSounds] = useSoundsEnabled();
 
   const question = session.questions[index]!;
   const result = session.results[question.index];
@@ -108,13 +111,15 @@ function Play({ session, onSession, prefs, onPrefs }: { session: Session; onSess
     busy.current = true;
     setFinishing(true);
     try {
-      const data = await request<{ session?: Session; retry?: boolean }>(`/api/quiz/${session.id}/finish`, { method: "POST", timeout: 30000 });
+      const data = await request<{ session?: Session; retry?: boolean; transitioned?: boolean }>(`/api/quiz/${session.id}/finish`, { method: "POST", timeout: 30000 });
       if (!data.session) throw new ApiError("We could not finish this review. Please try again.", -1);
       if (data.retry) {
         const first = firstUnanswered(data.session.questions, data.session.results);
         setIndex(first);
         setRound(`Round ${data.session.questions[first]?.round ?? 2}: keep building your mastery. These cards need a little more practice.`);
       }
+      // Only when this request is the one that completed the quiz, like the web app.
+      if (data.transitioned && data.session.status === "completed" && data.session.summary) void playSound("complete");
       onSession(data.session);
     } catch (cause) {
       setError(cause instanceof ApiError ? cause.message : "We could not finish this review. Please try again.");
@@ -154,8 +159,8 @@ function Play({ session, onSession, prefs, onPrefs }: { session: Session; onSess
         }
       />
       <BottomSheet visible={settings} title="Quiz settings" onClose={() => setSettings(false)}>
-        <Toggle label="Auto-submit" value={prefs.autoSubmit} onChange={(autoSubmit) => onPrefs({ autoSubmit })} />
-        <Toggle label="Auto-next" value={prefs.autoNext} onChange={(autoNext) => onPrefs({ autoNext })} />
+        <ToggleRow label="Auto-submit" value={prefs.autoSubmit} onChange={(autoSubmit) => onPrefs({ autoSubmit })} />
+        <ToggleRow label="Auto-next" value={prefs.autoNext} onChange={(autoNext) => onPrefs({ autoNext })} />
         {prefs.autoNext ? (
           <View style={styles.delay}>
             <Text style={type.label}>Next question after</Text>
@@ -163,6 +168,7 @@ function Play({ session, onSession, prefs, onPrefs }: { session: Session; onSess
             <Text style={type.helper}>Wrong answers stay twice as long.</Text>
           </View>
         ) : null}
+        <ToggleRow label="Sound effects" value={sounds} onChange={setSounds} />
         <Button label="Done" onPress={() => setSettings(false)} />
       </BottomSheet>
       {leaving ? (
@@ -170,15 +176,6 @@ function Play({ session, onSession, prefs, onPrefs }: { session: Session; onSess
           onClose={() => setLeaving(false)} onConfirm={async () => { router.back(); }} />
       ) : null}
     </KeyboardAvoidingView>
-  );
-}
-
-function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (value: boolean) => void }) {
-  return (
-    <View style={styles.toggle}>
-      <Text style={[type.label, styles.grow]}>{label}</Text>
-      <Switch accessibilityLabel={label} value={value} onValueChange={onChange} trackColor={{ true: colors.primary, false: colors.border }} thumbColor={colors.surface} />
-    </View>
   );
 }
 
@@ -194,6 +191,5 @@ const styles = StyleSheet.create({
   dots: { flexDirection: "row", alignItems: "center", gap: spacing.xs },
   dot: { width: 8, height: 8, borderRadius: radius.pill, backgroundColor: colors.border },
   dotOn: { backgroundColor: colors.primary },
-  toggle: { flexDirection: "row", alignItems: "center", gap: spacing.md, minHeight: sizes.touch },
   delay: { gap: spacing.sm },
 });

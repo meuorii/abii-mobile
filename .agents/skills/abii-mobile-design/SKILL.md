@@ -131,7 +131,9 @@ and test on a real Android phone. Fall back to the still pose if it stutters.
 - System back and predictive back work on every screen; back closes a sheet or dialog before leaving.
 - Respect safe areas, status bar, gesture bar and keyboard insets.
 - Bottom tabs: Home, Subjects, Review, Profile. A floating white pill with icons only; the active tab is a
-  primary circle. Every tab needs an accessibility label. No animation between tabs.
+  primary circle. Every tab needs an accessibility label. Tabs fade with a slight
+  horizontal shift. On tab screens the hero arrives first; each block arrives when it
+  scrolls into view, and again on every return to the screen. Reduced motion keeps the fades.
 - Use a bottom sheet for pickers and short actions; a dialog for confirmations.
 - Press feedback on press-in. Haptics only as an extra, never the only feedback.
 - Content descriptions on icon buttons; decorative mascot hidden from TalkBack.

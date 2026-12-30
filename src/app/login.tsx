@@ -3,6 +3,7 @@ import { useRef, useState, type ComponentRef } from "react";
 import { StyleSheet, TextInput, View } from "react-native";
 import { useAccountFlow } from "@/auth/flow";
 import { validateLogin, type FieldErrors } from "@/auth/logic";
+import { useSession } from "@/auth/session";
 import { useAuthMotion } from "@/components/auth-motion";
 import { AuthScreen, FooterPrompt, TextLink } from "@/components/auth-screen";
 import { Field } from "@/components/form";
@@ -11,6 +12,8 @@ import { Button, Notice } from "@/components/ui";
 export default function LoginScreen() {
   const { login } = useAccountFlow();
   const motion = useAuthMotion();
+  const { state } = useSession();
+  const notice = state.status === "signedOut" ? state.notice : undefined;
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [shown, setShown] = useState(false);
@@ -54,7 +57,7 @@ export default function LoginScreen() {
       <View style={styles.forgot}>
         <TextLink label="Forgot password?" onPress={() => motion.leave(() => router.push("/forgot"))} />
       </View>
-      {error ? <Notice tone="error">{error}</Notice> : null}
+      {error ? <Notice tone="error">{error}</Notice> : notice ? <Notice tone="info">{notice}</Notice> : null}
       <Button label="Sign In" busy={busy} onPress={() => void submit()} />
     </AuthScreen>
   );

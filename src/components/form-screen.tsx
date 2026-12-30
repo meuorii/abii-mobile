@@ -2,17 +2,31 @@ import type { ReactNode } from "react";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { colors, spacing } from "@/theme";
+import { EntranceProvider, useEntrance } from "./entrance";
+
+type Props = { hero: ReactNode; children: ReactNode };
 
 /** A pushed screen with a hero and a form, without the tab bar. */
-export function FormScreen({ hero, children }: { hero: ReactNode; children: ReactNode }) {
+export function FormScreen({ hero, children, onScroll, onContentSizeChange }: Props & { onScroll?: () => void; onContentSizeChange?: () => void }) {
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding">
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled">
+      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled"
+        onScroll={onScroll} scrollEventThrottle={32} onContentSizeChange={onContentSizeChange}>
         {hero}
         <View style={styles.content}>{children}</View>
       </ScrollView>
     </KeyboardAvoidingView>
+  );
+}
+
+/** A FormScreen whose hero and `Rise` blocks arrive like on the tabs. The screen marks its own blocks. */
+export function AnimatedFormScreen(props: Props) {
+  const entrance = useEntrance();
+  return (
+    <EntranceProvider value={entrance}>
+      <FormScreen {...props} onScroll={entrance.check} onContentSizeChange={entrance.check} />
+    </EntranceProvider>
   );
 }
 

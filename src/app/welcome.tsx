@@ -1,7 +1,9 @@
 import { router } from "expo-router";
+import { useEffect, useRef } from "react";
 import { ScrollView, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import Animated, { FadeIn, FadeInDown, ReduceMotion } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useSession } from "@/auth/session";
 import { Button } from "@/components/ui";
 import { WelcomeArt } from "@/components/welcome-art";
 import { useLiveReducedMotion } from "@/mascot/use-motion";
@@ -12,6 +14,15 @@ export default function WelcomeScreen() {
   const { width, height } = useWindowDimensions();
   const insets = useSafeAreaInsets();
   const reduced = useLiveReducedMotion();
+  const { state } = useSession();
+  const notice = state.status === "signedOut" ? state.notice : undefined;
+  // A lost login goes straight to the sign-in screen, once. Back still returns here.
+  const sent = useRef(false);
+  useEffect(() => {
+    if (!notice || sent.current) return;
+    sent.current = true;
+    router.push("/login");
+  }, [notice]);
   // Parts arrive one after another. Reduced motion keeps the fade and drops the movement.
   const enter = (delay: number) => (reduced ? FadeIn : FadeInDown).duration(duration.screenIn).delay(delay).reduceMotion(ReduceMotion.Never);
   // The scene keeps the mockup's 390x520 shape and gives way to the text on short screens.

@@ -2,7 +2,8 @@ import { router } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Card } from "@/components/card";
-import { FormScreen } from "@/components/form-screen";
+import { Rise } from "@/components/entrance";
+import { AnimatedFormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
 import { LinkRow } from "@/components/link-row";
 import { isPending, Loaded } from "@/components/loaded";
@@ -32,9 +33,9 @@ export default function ProgressScreen() {
   if (isPending([progress])) return <PageSkeleton variant="progress" back />;
 
   return (
-    <FormScreen hero={<Hero eyebrow="Your learning journey" title="See how far you’ve come." description="Track your study habits and mastery." mood="hero-progress" back={{ label: "Profile", onPress: () => router.back() }} />}>
-      <Loaded resources={[progress]}>{() => <Report data={progress.data!} />}</Loaded>
-    </FormScreen>
+    <AnimatedFormScreen hero={<Hero eyebrow="Your learning journey" title="See how far you’ve come." description="Track your study habits and mastery." mood="hero-progress" back={{ label: "Profile", onPress: () => router.back() }} />}>
+      <Loaded resources={[progress]} ownBlocks>{() => <Report data={progress.data!} />}</Loaded>
+    </AnimatedFormScreen>
   );
 }
 
@@ -55,6 +56,7 @@ function Report({ data }: { data: Data }) {
 
   return (
     <>
+      <Rise>
       <Card>
         <Text style={type.section}>Learning Overview</Text>
         <Text style={type.display}>{percent(summary.masteryProgress)}</Text>
@@ -70,7 +72,9 @@ function Report({ data }: { data: Data }) {
           <Metric label="All sessions" value={summary.sessions ?? "—"} />
         </View>
       </Card>
+      </Rise>
 
+      <Rise>
       <Card>
         <Text style={type.section}>Study Activity</Text>
         <SegmentedTabs options={[{ value: "7", label: "7 days" }, { value: "30", label: "30 days" }, { value: "90", label: "90 days" }]} value={days} onChange={setDays} />
@@ -80,12 +84,16 @@ function Report({ data }: { data: Data }) {
         </View>
         {data.activity && !attempts && !sessions ? <Text style={type.helper}>No study activity was recorded in this period.</Text> : null}
       </Card>
+      </Rise>
 
       <View style={styles.section}>
+        <Rise style={styles.section}>
         <Text style={type.section}>Learning Breakdown</Text>
         <SegmentedTabs options={[{ value: "subjects", label: "Subjects" }, { value: "topics", label: "Topics" }]} value={breakdown} onChange={(value) => { setBreakdown(value); setAll(false); }} />
+        </Rise>
         {(all ? rows : rows.slice(0, 5)).map((row) => (
-          <Card key={row.id}>
+          <Rise key={row.id}>
+          <Card>
             <Text style={type.label}>{row.name}</Text>
             <Text style={type.helper}>{[("subject" in row ? row.subject : ""), `${row.totalCards} flashcards`, `${row.mastered ?? "—"} mastered`, "accuracy" in row ? `${percent(row.accuracy)} accuracy` : ""].filter(Boolean).join(" · ")}</Text>
             {row.totalRequirements ? (
@@ -97,37 +105,42 @@ function Report({ data }: { data: Data }) {
             <Button label={breakdown === "subjects" ? "Open subject" : "Open topic"} variant="ghost"
               onPress={() => ("subjectId" in row ? router.push({ pathname: "/subjects/[subjectId]/topics/[topicId]", params: { subjectId: row.subjectId, topicId: row.id } }) : openSubject(row.id))} />
           </Card>
+          </Rise>
         ))}
-        {rows.length === 0 ? <Text style={type.muted}>{breakdown === "subjects" ? "Create a subject and add flashcards to track your learning." : "Create topics in a subject to see their progress here."}</Text> : null}
-        {!all && rows.length > 5 ? <Button label={`Show all ${rows.length}`} variant="outline" onPress={() => setAll(true)} /> : null}
+        {rows.length === 0 ? <Rise><Text style={type.muted}>{breakdown === "subjects" ? "Create a subject and add flashcards to track your learning." : "Create topics in a subject to see their progress here."}</Text></Rise> : null}
+        {!all && rows.length > 5 ? <Rise><Button label={`Show all ${rows.length}`} variant="outline" onPress={() => setAll(true)} /></Rise> : null}
       </View>
 
       <View style={styles.section}>
+        <Rise style={styles.section}>
         <Text style={type.section}>Study Insights</Text>
         <SegmentedTabs options={[{ value: "practice", label: "Needs Practice" }, { value: "sessions", label: "Recent Sessions" }]} value={insight} onChange={setInsight} />
+        </Rise>
         {insight === "practice" ? (
           <>
-            <Text style={type.label}>Challenging Flashcards</Text>
+            <Rise><Text style={type.label}>Challenging Flashcards</Text></Rise>
             {(data.challengingCards ?? []).map((card) => (
-              <LinkRow key={card.id} title={card.question} description={`${card.subject} · ${card.wrong}/${card.total} incorrect (${card.wrongRate}%)`} onPress={() => openSubject(card.subjectId)} />
+              <Rise key={card.id}><LinkRow title={card.question} description={`${card.subject} · ${card.wrong}/${card.total} incorrect (${card.wrongRate}%)`} onPress={() => openSubject(card.subjectId)} /></Rise>
             ))}
-            {!data.challengingCards?.length ? <Text style={type.muted}>Questions with at least two attempts and a recorded mistake will appear here.</Text> : null}
-            <Text style={type.label}>Subjects to Revisit</Text>
+            {!data.challengingCards?.length ? <Rise><Text style={type.muted}>Questions with at least two attempts and a recorded mistake will appear here.</Text></Rise> : null}
+            <Rise><Text style={type.label}>Subjects to Revisit</Text></Rise>
             {(data.lowerAccuracySubjects ?? []).map((subject) => (
-              <LinkRow key={subject.id} title={subject.name} description={`Recorded accuracy ${percent(subject.accuracy)}`} onPress={() => openSubject(subject.id)} />
+              <Rise key={subject.id}><LinkRow title={subject.name} description={`Recorded accuracy ${percent(subject.accuracy)}`} onPress={() => openSubject(subject.id)} /></Rise>
             ))}
-            {!data.lowerAccuracySubjects?.length ? <Text style={type.muted}>More recorded answers are needed before comparing subject accuracy.</Text> : null}
+            {!data.lowerAccuracySubjects?.length ? <Rise><Text style={type.muted}>More recorded answers are needed before comparing subject accuracy.</Text></Rise> : null}
           </>
         ) : (
           <>
             {(data.recentSessions ?? []).map((session) => (
-              <Card key={session.id}>
+              <Rise key={session.id}>
+              <Card>
                 <Text style={type.label}>{session.subject}</Text>
                 <Text style={type.helper}>{`${session.type} · ${new Date(session.date).toLocaleDateString()}`}</Text>
                 <Text style={type.body}>{`${percent(session.accuracy)} · ${session.correct}/${session.answered} correct`}</Text>
               </Card>
+              </Rise>
             ))}
-            {!data.recentSessions?.length ? <Text style={type.muted}>Finish a quiz and your completed session will appear here.</Text> : null}
+            {!data.recentSessions?.length ? <Rise><Text style={type.muted}>Finish a quiz and your completed session will appear here.</Text></Rise> : null}
           </>
         )}
       </View>

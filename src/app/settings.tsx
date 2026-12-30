@@ -1,19 +1,22 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text } from "react-native";
 import { useSession } from "@/auth/session";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { Card, SelectCard } from "@/components/card";
 import { Field } from "@/components/form";
-import { FormScreen } from "@/components/form-screen";
+import { Rise } from "@/components/entrance";
+import { AnimatedFormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
 import { LinkRow } from "@/components/link-row";
 import { isPending, Loaded } from "@/components/loaded";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { ConfirmSheet, SelectField } from "@/components/sheets";
+import { ToggleRow } from "@/components/toggle-row";
 import { Button, Notice } from "@/components/ui";
 import { searchTimezones, validTarget } from "@/profile/logic";
 import { fallbackTimezones } from "@/profile/timezones";
+import { useSoundsEnabled } from "@/sounds";
 import { useResource, useSubmit } from "@/subjects/data";
 import { spacing, type } from "@/theme";
 
@@ -27,11 +30,11 @@ export default function SettingsScreen() {
   if (isPending([profile])) return <PageSkeleton variant="form" back />;
 
   return (
-    <FormScreen hero={<Hero eyebrow="Your preferences" title="Make Abii feel like yours." description="Personalize your study experience." mood="hero-settings" back={{ label: "Profile", onPress: () => router.back() }} />}>
-      <Loaded resources={[profile]}>
+    <AnimatedFormScreen hero={<Hero eyebrow="Your preferences" title="Make Abii feel like yours." description="Personalize your study experience." mood="hero-settings" back={{ label: "Profile", onPress: () => router.back() }} />}>
+      <Loaded resources={[profile]} ownBlocks>
         {() => <Preferences saved={profile.data!.settings} onSaved={profile.reload} />}
       </Loaded>
-    </FormScreen>
+    </AnimatedFormScreen>
   );
 }
 
@@ -58,6 +61,7 @@ function Preferences({ saved, onSaved }: { saved: Settings; onSaved: () => Promi
 
   return (
     <>
+      <Rise>
       <Card>
         <Text style={type.section}>Study Preferences</Text>
         <Field label="Target number of subjects" value={draft.target} onChangeText={set("target")} keyboardType="number-pad" maxLength={3}
@@ -68,13 +72,16 @@ function Preferences({ saved, onSaved }: { saved: Settings; onSaved: () => Promi
         {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
         <Button label="Save Preferences" busy={submit.busy} disabled={!dirty || !validTarget(draft.target)} onPress={() => void save()} />
       </Card>
+      </Rise>
 
-      <View style={styles.section}>
+      <Rise><SoundCard /></Rise>
+
+      <Rise style={styles.section}>
         <Text style={type.section}>Danger Zone</Text>
         <Text style={type.muted}>These actions remove saved study information and cannot be undone.</Text>
         <LinkRow icon="trash" title="Clear Study History" description="Removes review records and completed quizzes. Your materials and badges remain." onPress={() => setRemoval("history")} />
         <LinkRow icon="trash" title="Delete Study Materials" description="Removes subjects, folders, topics and flashcards. Your account and badges remain." onPress={() => setRemoval("materials")} />
-      </View>
+      </Rise>
 
       <BottomSheet visible={picking} title="Study timezone" onClose={closePicker}>
         <Field label="Search city or region" value={query} onChangeText={setQuery} autoCorrect={false} />
@@ -96,6 +103,17 @@ function Preferences({ saved, onSaved }: { saved: Settings; onSaved: () => Promi
         />
       ) : null}
     </>
+  );
+}
+
+function SoundCard() {
+  const [sounds, setSounds] = useSoundsEnabled();
+  return (
+    <Card>
+      <Text style={type.section}>Sound</Text>
+      <ToggleRow label="Sound effects" value={sounds} onChange={setSounds} />
+      <Text style={type.helper}>Saved on this phone.</Text>
+    </Card>
   );
 }
 

@@ -19,8 +19,8 @@ export function ErrorState({ title = "Something went wrong", message, onRetry }:
   return <EmptyState title={title} message={message} action={{ label: "Try again", onPress: onRetry }} />;
 }
 
-export function OfflineState({ message = "Check your connection, then try again.", onRetry }: { message?: string; onRetry: () => void }) {
-  return <ErrorState title="No connection" message={message} onRetry={onRetry} />;
+export function OfflineState({ title = "No connection", message = "Check your connection, then try again.", onRetry }: { title?: string; message?: string; onRetry: () => void }) {
+  return <ErrorState title={title} message={message} onRetry={onRetry} />;
 }
 
 const styles = StyleSheet.create({
