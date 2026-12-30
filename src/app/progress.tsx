@@ -103,7 +103,7 @@ function Report({ data }: { data: Data }) {
               </>
             ) : <Text style={type.helper}>No mastery requirements</Text>}
             <Button label={breakdown === "subjects" ? "Open subject" : "Open topic"} variant="ghost"
-              onPress={() => ("subjectId" in row ? router.push({ pathname: "/subjects/[subjectId]/topics/[topicId]", params: { subjectId: row.subjectId, topicId: row.id } }) : openSubject(row.id))} />
+              onPress={() => ("subjectId" in row ? router.push({ pathname: "/subjects/[subjectId]/topic/[topicId]", params: { subjectId: row.subjectId, topicId: row.id } }) : openSubject(row.id))} />
           </Card>
           </Rise>
         ))}

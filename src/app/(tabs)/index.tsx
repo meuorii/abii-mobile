@@ -5,6 +5,7 @@ import { ActiveSessions, type ActiveSession } from "@/components/active-sessions
 import { Card } from "@/components/card";
 import { Hero } from "@/components/hero";
 import { LinkRow } from "@/components/link-row";
+import { NotificationBell } from "@/components/notification-bell";
 import { isPending, Loaded } from "@/components/loaded";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { StudyCalendar } from "@/components/study-calendar";
@@ -28,7 +29,7 @@ export default function HomeTab() {
   if (isPending([home, active, calendar])) return <PageSkeleton variant="home" />;
 
   return (
-    <TabScreen hero={<Hero eyebrow={name ? `${hello}, ${name}!` : `${hello}!`} title="What should you study today?" description="Review the cards due today." mood="hero-dashboard" />}>
+    <TabScreen hero={<Hero eyebrow={name ? `${hello}, ${name}!` : `${hello}!`} title="What should you study today?" description="Review the cards due today." mood="hero-dashboard" action={<NotificationBell />} />}>
       <Loaded resources={[home, active]}>
         {() => {
           const review = home.data!.review;

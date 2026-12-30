@@ -118,6 +118,12 @@ is still loading, then the head lifts away as the background fades (420ms).
 Welcome: its parts arrive one after another, and Abii loops sit, stand, wave, sit.
 Reduced motion keeps the fades only.
 
+Onboarding (first launch, signed out): three swipeable pages, each with its own vector scene and its own
+6 second story in src/mascot/onboarding-scene.ts: study desk (cards drop, Abii claps), afternoon park
+(dozes, wakes to the clock, turns a flashcard), sunset hills (looks along medals, jumps, winks). Sleeping
+eyes and the wink belong to onboarding only. Only the page in front animates, the background moves at 0.7
+of the swipe, and reduced motion shows an awake still pose with fades.
+
 Stay still when:
 - The system asks for reduced motion (show the still pose).
 - The mascot is off screen, or the app is in the background.
