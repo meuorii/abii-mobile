@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
-import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { colors, fonts, radius, spacing, type } from "@/theme";
+import { colors, radius, shadows, sizes, spacing, type } from "@/theme";
+import { Icon, type IconName } from "./icon";
+import { PressableScale } from "./pressable-scale";
 
 export function Screen({ children }: { children: ReactNode }) {
   return (
@@ -11,18 +13,44 @@ export function Screen({ children }: { children: ReactNode }) {
   );
 }
 
-export function Button({ label, onPress, busy = false, variant = "primary" }: { label: string; onPress: () => void; busy?: boolean; variant?: "primary" | "outline" }) {
-  const outline = variant === "outline";
+type Variant = "primary" | "secondary" | "outline" | "ghost" | "danger";
+
+const BUTTON: Record<Variant, { background: string; pressed: string; text: string }> = {
+  primary: { background: colors.primary, pressed: colors.primaryActive, text: colors.primaryForeground },
+  secondary: { background: colors.secondarySurface, pressed: colors.surfaceHover, text: colors.onBlush },
+  outline: { background: colors.surface, pressed: colors.surfaceHover, text: colors.onBlush },
+  ghost: { background: "transparent", pressed: colors.secondarySurface, text: colors.onBlush },
+  danger: { background: colors.errorText, pressed: colors.foreground, text: colors.primaryForeground },
+};
+
+export function Button({ label, onPress, busy = false, disabled = false, variant = "primary" }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean; variant?: Variant }) {
+  const look = BUTTON[variant];
   return (
-    <Pressable
+    <PressableScale
       accessibilityRole="button"
-      accessibilityState={{ disabled: busy, busy }}
-      disabled={busy}
+      accessibilityState={{ disabled: busy || disabled, busy }}
+      disabled={busy || disabled}
       onPress={onPress}
-      style={({ pressed }) => [styles.button, outline ? styles.outline : styles.primary, pressed && (outline ? styles.outlinePressed : styles.primaryPressed), busy && styles.disabled]}
+      style={[styles.button, { backgroundColor: look.background }, variant === "outline" && shadows.card, (busy || disabled) && styles.disabled]}
+      pressedStyle={{ backgroundColor: look.pressed }}
     >
-      {busy ? <ActivityIndicator color={outline ? colors.primary : colors.primaryForeground} /> : <Text style={[styles.buttonText, outline && styles.outlineText]}>{label}</Text>}
-    </Pressable>
+      {busy ? <ActivityIndicator color={look.text} /> : <Text style={[type.label, styles.buttonText, { color: look.text }]}>{label}</Text>}
+    </PressableScale>
+  );
+}
+
+export function IconButton({ icon, label, onPress, variant = "outline" }: { icon: IconName; label: string; onPress: () => void; variant?: "primary" | "secondary" | "outline" }) {
+  const look = BUTTON[variant];
+  return (
+    <PressableScale
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      onPress={onPress}
+      style={[styles.iconButton, { backgroundColor: look.background }, variant === "outline" && shadows.card]}
+      pressedStyle={{ backgroundColor: look.pressed }}
+    >
+      <Icon name={icon} size={20} color={look.text} />
+    </PressableScale>
   );
 }
 
@@ -38,14 +66,10 @@ export function Notice({ tone, children }: { tone: "success" | "error"; children
 
 const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
-  content: { padding: spacing.lg, gap: spacing.md },
-  button: { minHeight: 48, borderRadius: radius.control, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.lg },
-  primary: { backgroundColor: colors.primary },
-  primaryPressed: { backgroundColor: colors.primaryActive },
-  outline: { backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border },
-  outlinePressed: { backgroundColor: colors.secondarySurface },
+  content: { padding: spacing.xl, gap: spacing.md },
+  button: { minHeight: sizes.control, borderRadius: radius.control, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.lg },
+  buttonText: { fontSize: 16, textAlign: "center" },
+  iconButton: { width: sizes.control, height: sizes.control, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   disabled: { opacity: 0.5 },
-  buttonText: { fontFamily: fonts.semibold, fontSize: 14, color: colors.primaryForeground },
-  outlineText: { color: colors.primary },
   notice: { borderRadius: radius.control, padding: spacing.md },
 });

@@ -1,16 +1,18 @@
 const baseUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "");
 
 export class ApiError extends Error {
-  constructor(message: string, readonly status: number) {
+  constructor(message: string, readonly status: number, readonly data?: unknown) {
     super(message);
   }
 }
 
+export type RequestOptions = { method?: "GET" | "POST" | "PATCH" | "DELETE"; body?: unknown; token?: string; headers?: Record<string, string>; timeout?: number };
+
 /** Status 0 means the server was never reached. */
-export async function api<T>(path: string, { method = "GET", body, token }: { method?: "GET" | "POST"; body?: unknown; token?: string } = {}): Promise<T> {
+export async function api<T>(path: string, { method = "GET", body, token, headers, timeout = 15000 }: RequestOptions = {}): Promise<T> {
   if (!baseUrl) throw new ApiError("EXPO_PUBLIC_API_URL is not set. Add it to .env and restart Expo.", 0);
   const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 15000);
+  const timer = setTimeout(() => controller.abort(), timeout);
   try {
     const response = await fetch(`${baseUrl}${path}`, {
       method,
@@ -18,13 +20,14 @@ export async function api<T>(path: string, { method = "GET", body, token }: { me
       // The app uses a Bearer token only, never cookies.
       credentials: "omit",
       headers: {
+        ...headers,
         ...(body === undefined ? {} : { "Content-Type": "application/json" }),
         ...(token ? { Authorization: `Bearer ${token}` } : {}),
       },
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     const data = (await response.json().catch(() => null)) as (T & { message?: string; error?: string }) | null;
-    if (!response.ok || !data) throw new ApiError(data?.message ?? data?.error ?? "The server sent an unexpected response.", response.status);
+    if (!response.ok || !data) throw new ApiError(data?.message ?? data?.error ?? "The server sent an unexpected response.", response.status, data);
     return data;
   } catch (error) {
     if (error instanceof ApiError) throw error;

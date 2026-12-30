@@ -56,6 +56,7 @@ If the web values change, the web project is the source of truth. Update this sk
 | eyebrow | 12 | 600 |
 | hero heading (phone) | 18-22 | 700 |
 | description | 14 | 400 |
+| welcome display | 34 | 700 |
 | section heading | 18 | 600 |
 | card heading | 16 | 600 |
 | statistic | 24 | 700 |
@@ -66,9 +67,11 @@ If the web values change, the web project is the source of truth. Update this sk
 Line heights: eyebrow 1.35, heading 1.2, description 1.5. Respect the system font scale and let text wrap.
 
 ## Spacing, radius, shadows
-- 4-point scale. Screen padding 16, gap between items 12. Card padding 16 (20 for roomy cards).
-- Radius: button and input 12; card 16; phone hero 16; toast 20; modal or large panel 24; pill 999.
-- Card: 1px border, shadow 0 4 18 rgba(48,38,43,0.04)
+The approved mockups (Phase 2) set these. They replace the web values on mobile.
+- 4-point scale. Screen padding 24, gap between items 12 to 16. Card padding 20.
+- Radius: button and input 16; selectable card and toast 20; card 24; bottom sheet and hero bottom corners 32; pill 999.
+- Button, field and search height 52. Touch targets at least 48.
+- Card: no border, shadow 0 8 24 rgba(48,38,43,0.06). Floating tab bar: shadow 0 12 32 rgba(48,38,43,0.12).
 - Toast: no border, shadow 0 8 24 rgba(48,38,43,0.07)
 - Dialog: shadow 0 24 80 rgba(53,28,39,0.24)
 - Shadows stay faint. No cards inside cards.
@@ -76,13 +79,15 @@ Line heights: eyebrow 1.35, heading 1.2, description 1.5. Respect the system fon
 ## Components (match the web)
 - Button variants primary, secondary, outline, ghost, danger. Heights 36 / 44 / 48 visual. Disabled 50% opacity.
   secondary: secondarySurface background, primary text. outline: surface, border, primary text.
-  Destructive entry points use outline or ghost; the explicit confirm button uses primary.
+  Destructive entry points use outline or ghost; the explicit confirm button uses danger (#8A3535, white text).
 - Input: surface, border, radius 12, focus border primaryHover with a soft primary ring.
   Visible label; error text uses error text color next to the field.
 - Progress bar: height 10, track secondarySurface, fill primary.
 - Toast: status background, status icon and label, message, dismiss button, progress bar, Abii at bottom left.
   Durations: success 4500, info 5000, warning 6000, error 7000 ms.
-- Hero: solid secondarySurface, no border, text left and Abii right. Only text and Abii inside; actions go outside.
+- Hero: solid secondarySurface, no border, at least 224 high, bottom corners 32, two columns: text left, Abii (46% of the screen width, at most 184) right
+  (Profile shows the avatar). Only text and Abii or avatar inside; actions go outside.
+- Choices use selectable cards, not radio buttons. Segmented tabs: blush track, white active tab.
 
 ## Abii the mascot
 - Use the official art and frames from components/abii. Port to react-native-svg.
@@ -96,7 +101,22 @@ Line heights: eyebrow 1.35, heading 1.2, description 1.5. Respect the system fon
 
 Animate when:
 - A hero, modal, toast or answer feedback is visible. Heroes loop; toasts and modals play the gesture once,
-  then only breathe and blink (`settle`). welcome, correct and wrong play once.
+  then only breathe and blink (`settle`). correct and wrong play once, and welcome too except on the Welcome screen.
+
+Quiz answer feedback: the panel sits directly under the question, above the choices. Abii is cropped to about
+three-quarter body by the panel's bottom edge, so it never looks like it floats. Next question stays at the bottom.
+
+Account screens: each has its own looping room (src/mascot/auth-scene.ts): login by the door, register a new
+room, forgot and new password at night, both code screens in the garden. Abii closes its eyes while a hidden
+password is typed, nods per code digit, smiles when a code is sent and looks sad when a code is refused. The
+scene shrinks to head and shoulders when the keyboard is open. Each screen arrives in parts (scene, sheet,
+heading, fields) and leaves in 260ms with the scene lifting away and the sheet dropping; the request itself
+never waits for it. Reduced motion keeps only the fades.
+
+Splash: the head fades in and scales from 0.85 (400ms). It plays one whole loop, loops again while the app
+is still loading, then the head lifts away as the background fades (420ms).
+Welcome: its parts arrive one after another, and Abii loops sit, stand, wave, sit.
+Reduced motion keeps the fades only.
 
 Stay still when:
 - The system asks for reduced motion (show the still pose).
@@ -110,7 +130,8 @@ and test on a real Android phone. Fall back to the still pose if it stutters.
 - Touch targets at least 48x48 dp (use hitSlop when the control looks smaller).
 - System back and predictive back work on every screen; back closes a sheet or dialog before leaving.
 - Respect safe areas, status bar, gesture bar and keyboard insets.
-- Bottom tabs: Home, Subjects, Review, Profile. Active tab uses primary with a label.
+- Bottom tabs: Home, Subjects, Review, Profile. A floating white pill with icons only; the active tab is a
+  primary circle. Every tab needs an accessibility label. No animation between tabs.
 - Use a bottom sheet for pickers and short actions; a dialog for confirmations.
 - Press feedback on press-in. Haptics only as an extra, never the only feedback.
 - Content descriptions on icon buttons; decorative mascot hidden from TalkBack.

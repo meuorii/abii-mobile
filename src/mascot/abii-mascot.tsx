@@ -1,81 +1,75 @@
-import { useEffect, useState } from "react";
-import { AccessibilityInfo, AppState } from "react-native";
-import { SvgXml } from "react-native-svg";
-import { ABII_CLIPS, abiiFrame } from "./abii-frames";
-
-export type TestMood = "idle" | "welcome" | "correct";
-export type FrameStats = { fps: number; buildMs: number };
+import { useCallback, useRef, useState } from "react";
+import { ABII_CLIPS, abiiFrame, type AbiiMood } from "./abii-frames";
+import { FrameSvg } from "./frame-svg";
+import { useClock, useForeground, useLiveReducedMotion } from "./use-motion";
 
 // Still poses for reduced motion, matching the web.
-const STILL_AT: Record<TestMood, number> = { idle: 0, welcome: 0, correct: 1 };
-const FRAME_MS = 1000 / 30;
-// Head to about three-quarter body, with room for the jump.
-const VIEW_BOX = "130 30 1000 940";
+const STILL_AT: Partial<Record<AbiiMood, number>> = {
+  correct: 1, wrong: 0.8,
+  "toast-success": 1.2, "toast-warning": 1, "toast-info": 1.8, "toast-error": 1.8,
+};
 
-const svg = (mood: TestMood, seconds: number) =>
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${VIEW_BOX}">${abiiFrame(mood, seconds)}</svg>`;
+/** Crops from the design skill: head to about three-quarter body. */
+export const CROP = { hero: "130 40 1000 930", feedback: "130 30 1000 910" } as const;
 
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(false);
-  useEffect(() => {
-    void AccessibilityInfo.isReduceMotionEnabled().then(setReduced);
-    const listener = AccessibilityInfo.addEventListener("reduceMotionChanged", setReduced);
-    return () => listener.remove();
-  }, []);
-  return reduced;
+export type FrameStats = { fps: number };
+
+type Props = {
+  onStats?: (stats: FrameStats) => void;
+  mood?: AbiiMood;
+  size?: number;
+  viewBox?: string;
+  visible?: boolean;
+  /** Plays the gesture once, then keeps breathing and blinking. */
+  settle?: boolean;
+  /** Screen reader text. Leave empty when the mascot is decoration. */
+  label?: string;
+};
+
+/** A new mood restarts from the first frame. */
+export function AbiiMascot(props: Props) {
+  return <Player key={props.mood ?? "idle"} {...props} />;
 }
 
-function useForeground() {
-  const [active, setActive] = useState(AppState.currentState !== "background");
-  useEffect(() => {
-    const listener = AppState.addEventListener("change", (next) => setActive(next === "active"));
-    return () => listener.remove();
-  }, []);
-  return active;
-}
-
-export function AbiiMascot({ mood, visible = true, size = 280, onStats }: { mood: TestMood; visible?: boolean; size?: number; onStats?: (stats: FrameStats) => void }) {
-  const reduced = useReducedMotion();
+function Player({ mood = "idle", size = 144, viewBox = CROP.hero, visible = true, settle = false, label = "", onStats }: Props) {
+  const count = useRef({ since: 0, frames: 0 });
+  const reduced = useLiveReducedMotion();
   const foreground = useForeground();
-  const [xml, setXml] = useState(() => svg(mood, 0));
-  const running = visible && foreground && !reduced;
+  const [frame, setFrame] = useState(0);
+  const { duration, loop } = ABII_CLIPS[mood];
+  const done = !loop && !settle && frame >= duration;
+  const running = visible && foreground && !reduced && !done;
 
-  useEffect(() => {
-    if (!running) return;
-    const { duration, loop } = ABII_CLIPS[mood];
-    let request = 0;
-    let start: number | null = null;
-    let last = 0;
-    let windowStart = 0;
-    let frames = 0;
-    let building = 0;
-
-    const draw = (now: number) => {
-      start ??= now;
-      windowStart ||= now;
-      const elapsed = (now - start) / 1000;
+  const draw = useCallback(
+    (played: number) => {
       // A play-once clip holds its last frame.
-      if (!loop && elapsed >= duration) return;
-      if (now - last >= FRAME_MS - 2) {
-        last = now;
-        const before = performance.now();
-        setXml(svg(mood, elapsed % duration));
-        building += performance.now() - before;
-        frames += 1;
-      }
-      if (now - windowStart >= 1000) {
-        onStats?.({ fps: Math.round((frames * 1000) / (now - windowStart)), buildMs: frames ? building / frames : 0 });
-        windowStart = now;
-        frames = 0;
-        building = 0;
-      }
-      request = requestAnimationFrame(draw);
-    };
-    request = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(request);
-  }, [mood, running, onStats]);
+      const seconds = settle ? played : loop ? played % duration : Math.min(played, duration);
+      setFrame(seconds);
+      if (!onStats) return;
+      const now = performance.now();
+      const { since, frames } = count.current;
+      if (!since || now - since > 2000) count.current = { since: now, frames: 0 };
+      else if (now - since >= 1000) {
+        onStats({ fps: Math.round((frames * 1000) / (now - since)) });
+        count.current = { since: now, frames: 1 };
+      } else count.current.frames += 1;
+    },
+    [settle, loop, duration, onStats],
+  );
+  useClock(running, 30, draw);
 
-  const shown = reduced ? svg(mood, STILL_AT[mood]) : xml;
+  const seconds = reduced ? (STILL_AT[mood] ?? 0) : frame;
+  const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${abiiFrame(mood, seconds)}</svg>`;
+  const [, , width = 1, height = 1] = viewBox.split(" ").map(Number);
 
-  return <SvgXml xml={shown} width={size} height={size * 0.94} accessible accessibilityLabel={`Abii mascot, ${mood}`} />;
+  return (
+    <FrameSvg
+      xml={xml}
+      width={size}
+      height={(size * height) / width}
+      accessible={Boolean(label)}
+      accessibilityLabel={label || undefined}
+      importantForAccessibility={label ? "yes" : "no-hide-descendants"}
+    />
+  );
 }

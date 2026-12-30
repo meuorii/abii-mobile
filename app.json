@@ -19,7 +19,7 @@
       "expo-router",
       "expo-secure-store",
       "expo-font",
-      ["expo-splash-screen", { "backgroundColor": "#FFF9FC", "image": "./assets/images/splash-icon.png", "imageWidth": 76 }]
+      ["expo-splash-screen", { "backgroundColor": "#FFE8EF", "image": "./assets/images/splash-icon.png", "imageWidth": 200 }]
     ],
     "experiments": { "typedRoutes": true }
   }

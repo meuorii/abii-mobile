@@ -1,24 +1,37 @@
 import { router } from "expo-router";
-import { useState } from "react";
-import { StyleSheet, Text, TextInput, View } from "react-native";
-import { useSession } from "@/auth/session";
-import { Button, Notice, Screen } from "@/components/ui";
-import { colors, fonts, radius, spacing, type } from "@/theme";
+import { useRef, useState, type ComponentRef } from "react";
+import { StyleSheet, TextInput, View } from "react-native";
+import { useAccountFlow } from "@/auth/flow";
+import { validateLogin, type FieldErrors } from "@/auth/logic";
+import { useAuthMotion } from "@/components/auth-motion";
+import { AuthScreen, FooterPrompt, TextLink } from "@/components/auth-screen";
+import { Field } from "@/components/form";
+import { Button, Notice } from "@/components/ui";
 
 export default function LoginScreen() {
-  const { signIn } = useSession();
+  const { login } = useAccountFlow();
+  const motion = useAuthMotion();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [shown, setShown] = useState(false);
+  const [typing, setTyping] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [errors, setErrors] = useState<FieldErrors>({});
   const [error, setError] = useState("");
+  const passwordInput = useRef<ComponentRef<typeof TextInput>>(null);
 
   const submit = async () => {
-    if (!email.trim() || !password) return setError("Please enter your email and password.");
-    setBusy(true);
+    if (busy) return;
+    const found = validateLogin(email, password);
+    setErrors(found);
     setError("");
+    if (Object.keys(found).length) return;
+    setBusy(true);
     try {
-      await signIn(email.trim(), password);
-      router.dismissTo("/");
+      if ((await login(email.trim(), password)) === "verify") {
+        setBusy(false);
+        motion.leave(() => router.push("/verify"));
+      }
     } catch (caught) {
       // The typed email and password stay in the fields.
       setError(caught instanceof Error ? caught.message : "We couldn't sign you in.");
@@ -27,22 +40,24 @@ export default function LoginScreen() {
   };
 
   return (
-    <Screen>
-      <View style={styles.field}>
-        <Text style={type.label}>Email</Text>
-        <TextInput style={styles.input} accessibilityLabel="Email" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" />
-      </View>
-      <View style={styles.field}>
-        <Text style={type.label}>Password</Text>
-        <TextInput style={styles.input} accessibilityLabel="Password" value={password} onChangeText={setPassword} secureTextEntry autoCapitalize="none" autoComplete="current-password" onSubmitEditing={() => void submit()} />
+    <AuthScreen
+      motion={motion}
+      scene="login"
+      hidden={typing && !shown}
+      eyebrow="Your study space awaits"
+      title="Welcome back!"
+      description="Sign in to continue studying."
+      footer={<FooterPrompt question="New to Abii?" label="Create an account" onPress={() => motion.leave(() => router.replace("/register"))} />}
+    >
+      <Field label="Email address" error={errors.email} placeholder="you@example.com" value={email} onChangeText={setEmail} autoCapitalize="none" autoCorrect={false} autoComplete="email" keyboardType="email-address" returnKeyType="next" onSubmitEditing={() => passwordInput.current?.focus()} />
+      <Field ref={passwordInput} label="Password" error={errors.password} placeholder="Enter your password" value={password} onChangeText={setPassword} reveal={{ shown, toggle: () => setShown((value) => !value) }} autoCapitalize="none" autoCorrect={false} autoComplete="current-password" onFocus={() => setTyping(true)} onBlur={() => setTyping(false)} onSubmitEditing={() => void submit()} />
+      <View style={styles.forgot}>
+        <TextLink label="Forgot password?" onPress={() => motion.leave(() => router.push("/forgot"))} />
       </View>
       {error ? <Notice tone="error">{error}</Notice> : null}
-      <Button label="Log in" busy={busy} onPress={() => void submit()} />
-    </Screen>
+      <Button label="Sign In" busy={busy} onPress={() => void submit()} />
+    </AuthScreen>
   );
 }
 
-const styles = StyleSheet.create({
-  field: { gap: spacing.sm },
-  input: { minHeight: 48, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, fontFamily: fonts.regular, fontSize: 14, color: colors.foreground },
-});
+const styles = StyleSheet.create({ forgot: { alignSelf: "flex-end", marginTop: -8 } });

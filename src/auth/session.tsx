@@ -1,6 +1,6 @@
 import * as SecureStore from "expo-secure-store";
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, type RequestOptions } from "@/lib/api";
 
 const TOKEN_KEY = "abii.session";
 export type User = { name: string; email: string };
@@ -13,7 +13,11 @@ type State =
 type Session = {
   state: State;
   signIn: (email: string, password: string) => Promise<void>;
+  /** Stores a token the server just issued, for example after verifying an email. */
+  accept: (token: string, user: User) => Promise<void>;
   signOut: () => Promise<void>;
+  /** A signed-in request. A rejected token ends the session. */
+  request: <T>(path: string, options?: Omit<RequestOptions, "token">) => Promise<T>;
   restore: () => Promise<void>;
 };
 
@@ -49,11 +53,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await load();
   }, [load]);
 
-  const signIn = useCallback(async (email: string, password: string) => {
-    const { token, user } = await api<{ token: string; user: User }>("/api/auth/mobile/login", { method: "POST", body: { email, password } });
+  const accept = useCallback(async (token: string, user: User) => {
     await SecureStore.setItemAsync(TOKEN_KEY, token);
     setState({ status: "signedIn", user });
   }, []);
+
+  const signIn = useCallback(async (email: string, password: string) => {
+    const { token, user } = await api<{ token: string; user: User }>("/api/auth/mobile/login", { method: "POST", body: { email, password } });
+    await accept(token, user);
+  }, [accept]);
 
   const signOut = useCallback(async () => {
     const token = await SecureStore.getItemAsync(TOKEN_KEY);
@@ -63,7 +71,20 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setState({ status: "signedOut" });
   }, []);
 
-  return <SessionContext value={{ state, signIn, signOut, restore }}>{children}</SessionContext>;
+  const request = useCallback(async <T,>(path: string, options?: Omit<RequestOptions, "token">) => {
+    const token = await SecureStore.getItemAsync(TOKEN_KEY);
+    try {
+      return await api<T>(path, { ...options, token: token ?? undefined });
+    } catch (error) {
+      if (error instanceof ApiError && error.status === 401) {
+        await SecureStore.deleteItemAsync(TOKEN_KEY);
+        setState({ status: "signedOut" });
+      }
+      throw error;
+    }
+  }, []);
+
+  return <SessionContext value={{ state, signIn, accept, signOut, request, restore }}>{children}</SessionContext>;
 }
 
 export function useSession() {
