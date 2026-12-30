@@ -44,7 +44,7 @@ export default function SubjectScreen() {
   if (isPending([subjects, topics, cards])) return <PageSkeleton variant="detail" back />;
 
   return (
-    <TabScreen list={list} hero={<Hero title={subject?.name ?? "Subject"} description={summary} mood="hero-subjects" back={{ label: "My Subjects", onPress: () => router.back() }} />}>
+    <TabScreen section={tab} list={list} hero={<Hero title={subject?.name ?? "Subject"} description={summary} mood="hero-subjects" back={{ label: "My Subjects", onPress: () => router.back() }} />}>
       <SegmentedTabs options={[{ value: "topics", label: "Topics" }, { value: "cards", label: "All Flashcards" }]} value={tab} onChange={(next: Tab) => { setTab(next); setQuery(""); }} />
       <SearchToolbar placeholder={tab === "topics" ? "Search topics" : "Search cards"} value={query} onChangeText={setQuery}>
         <IconButton icon="play" label="Study this subject" onPress={() => router.push({ pathname: "/review-setup", params: { subjectId } })} />

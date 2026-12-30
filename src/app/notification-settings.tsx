@@ -5,7 +5,7 @@ import { useSession } from "@/auth/session";
 import { Card } from "@/components/card";
 import { Rise } from "@/components/entrance";
 import { Field } from "@/components/form";
-import { AnimatedFormScreen } from "@/components/form-screen";
+import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
 import { Icon } from "@/components/icon";
 import { isPending, Loaded } from "@/components/loaded";
@@ -22,11 +22,11 @@ export default function NotificationSettingsScreen() {
   if (isPending([preferences, profile])) return <PageSkeleton variant="form" back />;
 
   return (
-    <AnimatedFormScreen hero={<Hero eyebrow="Your preferences" title="Notification settings." description="Choose what Abii tells you about." mood="hero-settings" back={{ label: "Back", onPress: () => router.back() }} />}>
+    <FormScreen hero={<Hero eyebrow="Your preferences" title="Notification settings." description="Choose what Abii tells you about." mood="hero-settings" back={{ label: "Back", onPress: () => router.back() }} />}>
       <Loaded resources={[preferences, profile]} ownBlocks>
         {() => <Choices data={preferences.data!} timezone={profile.data!.settings.studyTimezone ?? "Asia/Manila"} />}
       </Loaded>
-    </AnimatedFormScreen>
+    </FormScreen>
   );
 }
 

@@ -1,6 +1,8 @@
 import type { ReactNode } from "react";
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { appear } from "@/motion";
 import { colors, radius, shadows, sizes, spacing, type } from "@/theme";
 import { Icon, type IconName } from "./icon";
 import { PressableScale } from "./pressable-scale";
@@ -68,11 +70,11 @@ const NOTICE = {
 export function Notice({ tone, children }: { tone: keyof typeof NOTICE; children: string }) {
   const look = NOTICE[tone];
   return (
-    <View style={[styles.notice, { backgroundColor: look.background }]} accessibilityLiveRegion="polite">
+    <Animated.View entering={appear} style={[styles.notice, { backgroundColor: look.background }]} accessibilityLiveRegion="polite">
       <Text style={[type.label, { color: look.color }]}>
         {look.prefix}{children}
       </Text>
-    </View>
+    </Animated.View>
   );
 }
 

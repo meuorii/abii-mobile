@@ -1,9 +1,9 @@
-import { Children, isValidElement, useState, type ReactElement, type ReactNode } from "react";
+import { Children, isValidElement, useLayoutEffect, useState, type ReactElement, type ReactNode } from "react";
 import { FlatList, ScrollView, StyleSheet, View, type NativeScrollEvent, type NativeSyntheticEvent } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { holdForScroll } from "@/mascot/stage";
 import { colors, sizes, spacing } from "@/theme";
-import { EntranceProvider, ListRise, Rise, useEntrance } from "./entrance";
+import { EntranceProvider, ListRise, Rise, scrollReport, useEntrance } from "./entrance";
 import { Loaded } from "./loaded";
 import { TAB_BAR_SPACE } from "./tab-bar";
 
@@ -14,14 +14,17 @@ export type ScreenList = {
 };
 
 /** Hero on top, content below, room for the floating tab bar. Each block arrives as it comes into view. */
-export function TabScreen({ hero, children, list }: { hero: ReactNode; children: ReactNode; list?: ScreenList }) {
+export function TabScreen({ hero, children, list, section }: { hero: ReactNode; children: ReactNode; list?: ScreenList; /** The chosen tab, when the screen has a row of them. */ section?: string }) {
   const entrance = useEntrance();
   const insets = useSafeAreaInsets();
+  // Leaving a section forgets its rows, so they arrive again when it comes back.
+  useLayoutEffect(() => () => entrance.fresh(), [entrance, section]);
   // Behind the status bar: the hero's color while the hero is there, then the page's.
   const [past, setPast] = useState(false);
+  const report = scrollReport(entrance, TAB_BAR_SPACE);
   const onScroll = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     holdForScroll();
-    entrance.scroll();
+    report.onScroll(event);
     setPast(event.nativeEvent.contentOffset.y >= sizes.hero);
   };
   const top = (
@@ -36,7 +39,7 @@ export function TabScreen({ hero, children, list }: { hero: ReactNode; children:
       </View>
     </>
   );
-  const shared = { style: styles.screen, contentContainerStyle: styles.scroll, keyboardShouldPersistTaps: "handled" as const, onScroll, scrollEventThrottle: 32, onContentSizeChange: entrance.check };
+  const shared = { ...report, style: styles.screen, contentContainerStyle: styles.scroll, keyboardShouldPersistTaps: "handled" as const, onScroll };
   return (
     <EntranceProvider value={entrance}>
       <View style={styles.screen}>

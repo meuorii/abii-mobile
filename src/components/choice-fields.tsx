@@ -1,4 +1,6 @@
 import { Pressable, StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
+import { appear } from "@/motion";
 import { colors, radius, sizes, spacing, type } from "@/theme";
 import { CHOICE_LIMIT, REVIEW_TYPES, choiceTextKey, compatibleStandalone, positionDependent, validateChoices, type ChoiceConfig, type ReviewType } from "@/web/flashcard-choices";
 import { Card, SelectCard } from "./card";
@@ -21,7 +23,7 @@ export function ChoiceFields({ value, change, question, answer }: { value: Choic
       <SelectCard title="Automatic Choices" description="Let Abii provide suitable answer options." selected={!custom} onPress={() => change({ choiceMode: "automatic" })} />
       <SelectCard title="Custom Choices" description="Provide your own question-specific choices." selected={custom} onPress={() => change({ choiceMode: "custom" })} />
       {custom ? (
-        <Card>
+        <Animated.View entering={appear}><Card>
           <Text style={type.helper}>Abii shuffles all four choices during review.</Text>
           <View style={styles.correct}>
             <Text style={[type.eyebrow, { color: colors.successText }]}>Correct answer</Text>
@@ -39,10 +41,10 @@ export function ChoiceFields({ value, change, question, answer }: { value: Choic
                 onChangeText={(text) => change({ customDistractors: [0, 1, 2].map((slot) => (slot === index ? text : value.customDistractors?.[slot] ?? "")) })} />
             );
           })}
-        </Card>
+        </Card></Animated.View>
       ) : null}
       {custom || requested ? (
-        <>
+        <Animated.View entering={appear} style={styles.group}>
           <Text style={[type.section, styles.formats]}>Review formats</Text>
           <Text style={type.muted}>{alone ? "Enable standalone formats only if the question makes sense without any displayed choices." : "Revise the question so it stands on its own to enable more formats."}</Text>
           <Card>
@@ -62,7 +64,7 @@ export function ChoiceFields({ value, change, question, answer }: { value: Choic
               );
             })}
           </Card>
-        </>
+        </Animated.View>
       ) : null}
       {error ? <Text style={[type.helper, { color: colors.errorText }]} accessibilityLiveRegion="polite">{error}</Text> : null}
     </View>

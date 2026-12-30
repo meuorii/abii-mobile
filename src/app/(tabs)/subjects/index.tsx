@@ -36,7 +36,7 @@ export default function SubjectsTab() {
   if (isPending([folders, subjects])) return <PageSkeleton variant="subjects" />;
 
   return (
-    <TabScreen hero={<Hero eyebrow="Your study library" title="Your subjects, your progress." description="Organize your subjects and topics." mood="hero-subjects" />}>
+    <TabScreen section={tab} hero={<Hero eyebrow="Your study library" title="Your subjects, your progress." description="Organize your subjects and topics." mood="hero-subjects" />}>
       <SegmentedTabs options={[{ value: "folders", label: "Folders" }, { value: "subjects", label: "Subjects" }]} value={tab} onChange={(next: Tab) => { setTab(next); setQuery(""); }} />
       <SearchToolbar placeholder={tab === "folders" ? "Search folders" : "Search subjects"} value={query} onChangeText={setQuery}>
         <IconButton icon={tab === "folders" ? "folderPlus" : "plus"} label={tab === "folders" ? "New folder" : "New subject"} variant="primary" onPress={() => setCreating(true)} />

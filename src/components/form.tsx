@@ -1,5 +1,7 @@
 import { useState, type ComponentRef, type Ref } from "react";
 import { Pressable, StyleSheet, Text, TextInput, View, type TextInputProps } from "react-native";
+import Animated from "react-native-reanimated";
+import { appear } from "@/motion";
 import { colors, fonts, radius, shadows, sizes, spacing, type } from "@/theme";
 import { Icon } from "./icon";
 
@@ -39,7 +41,7 @@ export function Field({ label, error, note, help, reveal, ...input }: FieldProps
           </Pressable>
         ) : null}
       </View>
-      {error ? <Text style={[type.helper, { color: colors.errorText }]} accessibilityLiveRegion="polite">{error}</Text> : null}
+      {error ? <Animated.Text entering={appear} style={[type.helper, { color: colors.errorText }]} accessibilityLiveRegion="polite">{error}</Animated.Text> : null}
     </View>
   );
 }

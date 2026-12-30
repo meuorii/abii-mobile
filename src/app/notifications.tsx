@@ -3,7 +3,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSession } from "@/auth/session";
 import { Rise } from "@/components/entrance";
-import { AnimatedFormScreen } from "@/components/form-screen";
+import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
 import { Icon } from "@/components/icon";
 import { PressableScale } from "@/components/pressable-scale";
@@ -107,7 +107,7 @@ export default function NotificationsScreen() {
   const empty = FILTERS.find((option) => option.id === filter)!.empty;
 
   return (
-    <AnimatedFormScreen
+    <FormScreen
       hero={<Hero eyebrow="Stay on track" title="Your notifications." description="Reminders, achievements and updates." back={{ label: "Home", onPress: () => router.back() }}
         action={<PressableScale style={styles.gear} accessibilityRole="button" accessibilityLabel="Notification settings" onPress={() => router.push("/notification-settings")}><Icon name="sliders" size={22} /></PressableScale>} />}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={() => void refresh()} tintColor={colors.primary} colors={[colors.primary]} />}
@@ -146,7 +146,7 @@ export default function NotificationsScreen() {
           {shown.hasMore ? <Button label="Load more" variant="outline" busy={more} onPress={() => void loadMore()} /> : null}
         </View>
       )}
-    </AnimatedFormScreen>
+    </FormScreen>
   );
 }
 

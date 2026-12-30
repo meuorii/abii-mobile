@@ -1,9 +1,11 @@
 import { router, useLocalSearchParams, useNavigation, usePreventRemove } from "expo-router";
 import { useCallback, useEffect, useRef, useState, type ComponentRef, type ReactNode, type RefObject } from "react";
 import { ScrollView, StyleSheet, Text, TextInput, View, type StyleProp, type ViewStyle } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSession } from "@/auth/session";
 import { ChoiceFields } from "@/components/choice-fields";
 import { Disclosure } from "@/components/disclosure";
+import { Glide, Stagger } from "@/components/entrance";
 import { Field } from "@/components/form";
 import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
@@ -15,6 +17,7 @@ import { EmptyState } from "@/components/states";
 import { useToast } from "@/components/toast";
 import { Button, IconButton, Notice } from "@/components/ui";
 import { ApiError } from "@/lib/api";
+import { appear, glide } from "@/motion";
 import { colors, fonts, radius, spacing, type } from "@/theme";
 import { useResource, useSubmit } from "@/subjects/data";
 import type { Flashcard, Topic } from "@/subjects/types";
@@ -46,7 +49,7 @@ export default function FlashcardEditor() {
 
   return (
     <FormScreen scrollRef={scroll} hero={<Hero eyebrow={cardId ? "Edit flashcard" : "New flashcard"} title="Make it stick." description={cardId ? "Keep your card clear and accurate." : "Turn what you learn into something you remember."} back={{ label: "Back", onPress: () => router.back() }} />}>
-      <Loaded resources={resources}>
+      <Loaded resources={resources} ownBlocks>
         {() => <Editor subjectId={subjectId} topics={topics.data?.topics ?? []} initialTopic={topicId} card={card} scroll={scroll} />}
       </Loaded>
     </FormScreen>
@@ -74,6 +77,9 @@ function Editor({ subjectId, topics, initialTopic, card, scroll }: EditorProps) 
   const [problem, setProblem] = useState<{ field?: DraftField; error: string }>();
   const [leave, setLeave] = useState<() => void>();
   const [saved, setSaved] = useState(false);
+  // Stable keys, so removing an answer takes away that row and not the last one.
+  const [rows, setRows] = useState(() => original.items.map((_, index) => index));
+  const nextRow = useRef(original.items.length);
   const blocks = useRef<Partial<Record<DraftField, ComponentRef<typeof View> | null>>>({});
   const register = useCallback<Register>((field, view) => { blocks.current[field] = view; }, []);
   const dirty = JSON.stringify(original) !== JSON.stringify(draft);
@@ -96,6 +102,16 @@ function Editor({ subjectId, topics, initialTopic, card, scroll }: EditorProps) 
       const inner = scroll.current?.getInnerViewRef();
       if (inner) blocks.current[field]?.measureLayout(inner, (_x, y) => scroll.current?.scrollTo({ y: Math.max(0, y - spacing.xl), animated: true }));
     });
+  }
+
+  function addItem() {
+    setRows((ids) => [...ids, nextRow.current++]);
+    change({ items: [...draft.items, ""] }, "items");
+  }
+
+  function removeItem(index: number) {
+    setRows((ids) => ids.filter((_, at) => at !== index));
+    change({ items: draft.items.filter((_, at) => at !== index) }, "items");
   }
 
   async function save() {
@@ -124,6 +140,7 @@ function Editor({ subjectId, topics, initialTopic, card, scroll }: EditorProps) 
 
   return (
     <>
+      <Stagger>
       <Block register={register} field="topic">
         <SelectField label="Topic" value={draft.topicId} placeholder="Choose a topic" onChange={(topicId) => change({ topicId }, "topic")} options={topics.map((item) => ({ value: item.id, label: item.name }))} error={errorFor("topic")} />
       </Block>
@@ -135,28 +152,30 @@ function Editor({ subjectId, topics, initialTopic, card, scroll }: EditorProps) 
         <Field label="Front: Question" value={draft.question} onChangeText={(question) => change({ question }, "question")} multiline maxLength={QUESTION_LIMIT} placeholder="Write your question…" error={errorFor("question")} />
       </Block>
       {draft.type === "standard" ? (
-        <Block register={register} field="answer">
+        <Block key="answer" register={register} field="answer">
           <Field label="Back: Answer" value={draft.answer} onChangeText={(answer) => change({ answer }, "answer")} multiline maxLength={STANDARD_ANSWER_LIMIT} placeholder="Write your answer…" error={errorFor("answer")} />
         </Block>
       ) : (
-        <Block register={register} field="items" style={styles.group}>
+        <Block key="items" register={register} field="items" style={styles.group}>
           <View style={styles.row}>
             <Text style={[type.label, styles.grow]}>Back: Answers</Text>
             <Text style={type.helper}>{`${draft.items.length} of ${ENUM_MAX_ITEMS} · ${draft.items.join("\n").length}/${MAX_ENUM_ANSWER_LENGTH}`}</Text>
           </View>
           {draft.items.map((item, index) => (
-            <View key={index} style={styles.item}>
+            <Animated.View key={rows[index]} style={styles.item} entering={appear} layout={glide}>
               <View style={styles.number}><Text style={styles.numberText}>{index + 1}</Text></View>
               <View style={styles.grow}>
                 <ItemInput index={index} value={item} onChange={(text) => change({ items: draft.items.map((old, at) => (at === index ? text : old)) }, "items")} />
               </View>
               {draft.items.length > ENUM_MIN_ITEMS ? (
-                <IconButton icon="close" label={`Remove answer ${index + 1}`} onPress={() => change({ items: draft.items.filter((_, at) => at !== index) }, "items")} />
+                <IconButton icon="close" label={`Remove answer ${index + 1}`} onPress={() => removeItem(index)} />
               ) : null}
-            </View>
+            </Animated.View>
           ))}
           {errorFor("items") ? <Text style={[type.helper, { color: colors.errorText }]} accessibilityLiveRegion="polite">{errorFor("items")}</Text> : null}
-          <Button label="Add answer" icon="plus" variant="secondary" disabled={draft.items.length >= ENUM_MAX_ITEMS} onPress={() => change({ items: [...draft.items, ""] }, "items")} />
+          <Animated.View layout={glide}>
+            <Button label="Add answer" icon="plus" variant="secondary" disabled={draft.items.length >= ENUM_MAX_ITEMS} onPress={addItem} />
+          </Animated.View>
         </Block>
       )}
       {draft.type === "standard" ? (
@@ -167,29 +186,30 @@ function Editor({ subjectId, topics, initialTopic, card, scroll }: EditorProps) 
       <View style={styles.support}>
         <Disclosure title="Learning support" note="Hint and explanation · Optional" open={supportOpen} onToggle={() => setSupportOpen(!supportOpen)} />
         {supportOpen ? (
-          <>
+          <Animated.View entering={appear} style={styles.support}>
             <Block register={register} field="hint">
               <Field label="Hint" note={count(draft.hint)} help="Provide a short clue without revealing the answer." value={draft.hint} onChangeText={(hint) => change({ hint }, "hint")} multiline error={errorFor("hint")} />
             </Block>
             <Block register={register} field="explanation" style={styles.support}>
               <Field label="Explanation" note={count(draft.explanation)} help="Explain the concept or method. Keep the answer out of pre-answer guidance." value={draft.explanation ?? ""} onChangeText={(explanation) => change({ explanation }, "explanation")} multiline error={errorFor("explanation")} />
               {draft.explanation?.trim() ? (
-                <View style={styles.group}>
+                <Animated.View entering={appear} style={styles.group}>
                   <Text style={type.label}>Show the explanation</Text>
                   <SegmentedTabs options={[{ value: "guided", label: "Before answering" }, { value: "after-answer", label: "After grading" }] as const} value={draft.explanationMode ?? "after-answer"} onChange={(explanationMode) => change({ explanationMode }, "explanation")} />
                   <Text style={type.helper}>Use after grading if the explanation includes the answer or solution.</Text>
-                </View>
+                </Animated.View>
               ) : null}
             </Block>
-          </>
+          </Animated.View>
         ) : null}
       </View>
       {problem ? <Notice tone="error">{problem.error}</Notice> : null}
       {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
-      <View style={styles.actions}>
+      <Glide><View style={styles.actions}>
         <Button label={card ? "Save Changes" : "Create Flashcard"} busy={submit.busy} onPress={save} />
         <Button label="Cancel" variant="ghost" disabled={submit.busy} onPress={() => router.back()} />
-      </View>
+      </View></Glide>
+      </Stagger>
       {leave ? <ConfirmSheet title="Discard changes?" message="Your unsaved flashcard draft will be lost if you leave." confirm="Discard Changes" success="Changes discarded." haptic={false} onConfirm={async () => leave()} onClose={() => setLeave(undefined)} /> : null}
     </>
   );

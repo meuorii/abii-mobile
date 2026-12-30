@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { useSession } from "@/auth/session";
 import { SelectCard } from "@/components/card";
+import { Glide, ListRise, Rise, Stagger } from "@/components/entrance";
 import { Field } from "@/components/form";
 import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
@@ -74,20 +75,22 @@ export default function PasteImport() {
     <FormScreen
       hero={<Hero eyebrow="Paste & Import" title={review ? "Check your cards" : "Paste your flashcards"} description={review ? "Make sure everything looks right before saving." : "Turn prepared study materials into flashcards."} back={{ label: review ? "Paste" : "Back", onPress: review ? edit : () => router.back() }} />}
     >
-      <View style={styles.steps} accessibilityLabel={`Step ${review ? 2 : 1} of 3`}>
-        {["Paste", "Review", "Save"].map((label, index) => {
-          const on = index <= (review ? 1 : 0);
-          return (
-            <View key={label} style={styles.step}>
-              <View style={[styles.bar, on && styles.barOn]} />
-              <Text style={[type.eyebrow, !on && { color: colors.muted }]}>{`${index + 1}. ${label}`}</Text>
-            </View>
-          );
-        })}
-      </View>
+      <Rise>
+        <View style={styles.steps} accessibilityLabel={`Step ${review ? 2 : 1} of 3`}>
+          {["Paste", "Review", "Save"].map((label, index) => {
+            const on = index <= (review ? 1 : 0);
+            return (
+              <View key={label} style={styles.step}>
+                <View style={[styles.bar, on && styles.barOn]} />
+                <Text style={[type.eyebrow, !on && { color: colors.muted }]}>{`${index + 1}. ${label}`}</Text>
+              </View>
+            );
+          })}
+        </View>
+      </Rise>
 
       {review ? (
-        <>
+        <Stagger key="review">
           <Text style={type.section}>{`${selected.length} selected`}</Text>
           {review.duplicates ? <Text style={type.muted}>{`${review.duplicates} already in this topic were left out.`}</Text> : null}
           {review.skipped ? <Text style={type.muted}>{`${review.skipped} invalid entries were left out.`}</Text> : null}
@@ -95,15 +98,18 @@ export default function PasteImport() {
             const usable = allowed.includes(card.id);
             const chosen = selected.includes(card.id);
             return (
-              <ReviewCard key={card.id} card={card} number={index + 1} usable={usable} selected={chosen}
-                onToggle={() => setSelected((ids) => (ids.includes(card.id) ? ids.filter((id) => id !== card.id) : [...ids, card.id]))} />
+              <ListRise key={card.id} id={card.id} index={index} glides>
+                <ReviewCard card={card} number={index + 1} usable={usable} selected={chosen}
+                  onToggle={() => setSelected((ids) => (ids.includes(card.id) ? ids.filter((id) => id !== card.id) : [...ids, card.id]))} />
+              </ListRise>
             );
           })}
           {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
-          <Button label={`Save ${selected.length} ${selected.length === 1 ? "Flashcard" : "Flashcards"}`} busy={submit.busy} disabled={!selected.length} onPress={save} />
-        </>
+          <Glide><Button label={`Save ${selected.length} ${selected.length === 1 ? "Flashcard" : "Flashcards"}`} busy={submit.busy} disabled={!selected.length} onPress={save} /></Glide>
+        </Stagger>
       ) : (
         <>
+          <Stagger key="paste">
           <View style={styles.tools}>
             <View style={styles.grow}><Button label="Copy AI Prompt" icon="copy" variant="secondary" onPress={() => setSheet("prompt")} /></View>
             <IconButton icon="help" label="How to import flashcards" onPress={() => setSheet("help")} />
@@ -117,6 +123,7 @@ export default function PasteImport() {
           {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
           {submit.error?.includes("explicitly exclude") ? <Button label="Skip invalid entries and continue" variant="secondary" busy={submit.busy} onPress={() => preview(true)} /> : null}
           <Button label="Review Flashcards" busy={submit.busy} disabled={!text.trim()} onPress={() => preview(false)} />
+          </Stagger>
           <PromptSheet visible={sheet === "prompt"} value={prompt} change={setPrompt} switches={format !== "structured" && Boolean(text.trim())}
             onCopied={() => { setFormat("structured"); submit.reset(); }} onClose={() => setSheet(undefined)} />
           <ImportHelpSheet visible={sheet === "help"} onClose={() => setSheet(undefined)} />

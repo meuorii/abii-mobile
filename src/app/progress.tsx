@@ -3,7 +3,7 @@ import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
 import { Card } from "@/components/card";
 import { Rise } from "@/components/entrance";
-import { AnimatedFormScreen } from "@/components/form-screen";
+import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
 import { LinkRow } from "@/components/link-row";
 import { isPending, Loaded } from "@/components/loaded";
@@ -33,9 +33,9 @@ export default function ProgressScreen() {
   if (isPending([progress])) return <PageSkeleton variant="progress" back />;
 
   return (
-    <AnimatedFormScreen hero={<Hero eyebrow="Your learning journey" title="See how far you’ve come." description="Track your study habits and mastery." mood="hero-progress" back={{ label: "Profile", onPress: () => router.back() }} />}>
+    <FormScreen hero={<Hero eyebrow="Your learning journey" title="See how far you’ve come." description="Track your study habits and mastery." mood="hero-progress" back={{ label: "Profile", onPress: () => router.back() }} />}>
       <Loaded resources={[progress]} ownBlocks>{() => <Report data={progress.data!} />}</Loaded>
-    </AnimatedFormScreen>
+    </FormScreen>
   );
 }
 

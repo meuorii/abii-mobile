@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { Pressable, StyleSheet, Text, View } from "react-native";
 import Animated, { useReducedMotion } from "react-native-reanimated";
+import { appear } from "@/motion";
 import { colors, radius, sizes, spacing, type } from "@/theme";
 import { sheetTilt } from "@/subjects/card-art";
 import type { DraftCard } from "@/subjects/types";
@@ -63,13 +64,13 @@ export function ReviewCard({ card, number, selected, usable, onToggle }: Props) 
                 <Icon name={open ? "up" : "down"} size={16} color={colors.onBlush} />
               </Pressable>
               {open ? (
-                <View style={styles.details}>
+                <Animated.View entering={appear} style={styles.details}>
                   {custom ? <Detail label="Correct answer" value={card.answer} correct /> : null}
                   {custom && card.customDistractors ? <Detail label="Other choices" value={card.customDistractors.join(" · ")} /> : null}
                   {formats ? <Detail label="Review formats" value={formats} /> : null}
                   {card.hint ? <Detail label="Hint" value={card.hint} /> : null}
                   {card.explanation ? <Detail label={`Explanation · ${card.explanationMode === "guided" ? "Before answering" : "After grading"}`} value={card.explanation} /> : null}
-                </View>
+                </Animated.View>
               ) : null}
             </>
           ) : null}

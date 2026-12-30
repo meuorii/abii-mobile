@@ -6,7 +6,7 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { Card, SelectCard } from "@/components/card";
 import { Field } from "@/components/form";
 import { Rise } from "@/components/entrance";
-import { AnimatedFormScreen } from "@/components/form-screen";
+import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
 import { LinkRow } from "@/components/link-row";
 import { isPending, Loaded } from "@/components/loaded";
@@ -31,11 +31,11 @@ export default function SettingsScreen() {
   if (isPending([profile])) return <PageSkeleton variant="form" back />;
 
   return (
-    <AnimatedFormScreen hero={<Hero eyebrow="Your preferences" title="Make Abii feel like yours." description="Personalize your study experience." mood="hero-settings" back={{ label: "Profile", onPress: () => router.back() }} />}>
+    <FormScreen hero={<Hero eyebrow="Your preferences" title="Make Abii feel like yours." description="Personalize your study experience." mood="hero-settings" back={{ label: "Profile", onPress: () => router.back() }} />}>
       <Loaded resources={[profile]} ownBlocks>
         {() => <Preferences saved={profile.data!.settings} onSaved={profile.reload} />}
       </Loaded>
-    </AnimatedFormScreen>
+    </FormScreen>
   );
 }
 

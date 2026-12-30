@@ -14,30 +14,48 @@ const beams=P("M310 0 120 190 96 168 270 0Z","#FFFFFF",'opacity=".3"')+P("M390 4
 const plant=(x:number,y:number)=>P(`M${x-11} ${y}h22l-3 20h-16z`,"#FFF8F1")+C(x-7,y-7,9,"#AFD19B")+C(x+4,y-13,11,"#C3DDAF")+C(x+10,y-3,8,"#AFD19B");
 const books=(x:number,y:number)=>R(x,y-40,13,40,3,"#E98A9C")+R(x+16,y-46,11,46,3,"#FFF8F1")+R(x+30,y-34,13,34,3,"#F7AFC0");
 
+// Nothing floats: it stands on the floor (with a contact shadow), rests on furniture, or is fixed to the wall.
+// The form sheet covers everything below y 260, so what stands on the floor ends just above it.
+const contact=(x:number,y:number,rx:number)=>`<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="4" fill="#8E6B5E" opacity=".13"/>`;
+const brackets=(x:number,y:number,w:number,f:string)=>P(`M${x+9} ${y}h7v16zM${x+w-9} ${y}h-7v16z`,f);
+const stool=(x:number,y:number)=>contact(x,253,24)+P(`M${x-13} ${y}h6l-4 ${252-y}h-6zM${x+7} ${y}h6l4 ${252-y}h-6z`,"#C98F76")+R(x-19,y,38,8,3,"#EBC096");
+const floor=R(0,232,390,48,0,"#FFFFFF",'opacity=".4"')+R(0,232,390,3,0,"#C98F76",'opacity=".16"')+
+  [-60,40,195,350,450].map(x=>P(`M${(195+(x-195)*0.8).toFixed(1)} 235L${(195+(x-195)*1.2).toFixed(1)} 280`,"none",'stroke="#C98F76" stroke-width="1" opacity=".16"')).join("")+
+  `<ellipse cx="195" cy="256" rx="200" ry="13" fill="#F8769C" opacity=".12"/>`;
+// Wall decor. Each piece is fixed to something: a nail, a cord or a wire.
+const lamp=`<g transform="translate(40 60)">`+R(272,-60,16,6,3,"#C98F76")+P("M280 -60V-44","none",'stroke="#C98F76" stroke-width="2"')+P("M258-24q22-40 44 0z","#E98A9C")+C(280,-21,6,"#FFE2A8")+"</g>";
+const frame=`<g transform="translate(4.5 58) scale(.75)">`+P("M50 -41L71 -60 92 -41","none",'stroke="#C98F76" stroke-width="2"')+C(71,-60,3.5,"#C98F76")+
+  R(42,-42,58,68,8,"#EBC096")+R(49,-35,44,54,4,"#FFF8F1")+C(71,-14,10,"#F7AFC0")+P("M52 16q19-26 38 0z","#C3DDAF")+"</g>";
+const bunting=`<g transform="translate(0 50)">`+C(3,-46,3,"#C98F76")+C(387,-46,3,"#C98F76")+P("M0 -46q195 44 390 0","none",'stroke="#C98F76" stroke-width="2"')+
+  [95,145,195,245].map((x,i)=>P(`M${x} ${-46+Math.round((88*(x+11)*(379-x))/(390*390))}h22l-11 22z`,["#E98A9C","#FFD98A","#AFD19B"][i%3])).join("")+"</g>";
+// Two hanging swags. Each bulb takes its height from the same curve as the wire.
+const wireY=(x:number)=>{const t=(x%195)/195;return -52+80*t*(1-t);};
+const lights=`<g transform="translate(0 55)">`+C(3,-51,2.5,"#C98F76")+C(387,-51,2.5,"#C98F76")+P("M0 -52q97.5 40 195 0q97.5 40 195 0","none",'stroke="#C98F76" stroke-width="1.5"')+C(195,-52,2.5,"#C98F76")+
+  [40,97.5,155,235,292.5,350].map(x=>R(x-2.5,wireY(x)-1,5,6,1,"#C98F76")+C(x,wireY(x)+10,6,"#FFE2A8")).join("")+"</g>";
+
 const ROOMS: Record<SceneKind, string> = {
  // Login: the door of the study room, a coat hook and a low counter.
- login: wall("#FFF1F4","#FBE3E4")+
+ login: wall("#FFF1F4","#FBE3E4")+floor+lamp+frame+
    P("M112 280V112a83 83 0 0 1 166 0V280Z","#EBC096")+P("M123 280V113a72 72 0 0 1 144 0V280Z","#F6D9BA")+
    P("M148 116a47 47 0 0 1 94 0v4h-94z","#E9F4FB")+R(193,69,4,51,0,"#F6D9BA")+C(252,178,6,"#C98F76")+
    R(30,88,62,9,4,"#EBC096")+C(42,103,4,"#C98F76")+C(78,103,4,"#C98F76")+
    P("M62 106h32l6 56a8 8 0 0 1-8 9H64a8 8 0 0 1-8-9z","#E98A9C")+P("M66 108q12-20 24 0","none",'stroke="#C9677E" stroke-width="4"')+R(64,130,28,5,2,"#FFF8F1")+
-   R(302,106,66,8,4,"#F1CDA6")+books(312,106)+plant(350,206),
+   brackets(302,114,66,"#E0B48A")+R(302,106,66,8,4,"#F1CDA6")+books(312,106)+stool(362,230)+plant(362,210),
  // Register: a brand new room, morning sun, empty shelves and moving boxes.
- register: wall("#FFF6E8","#FCE6E4")+beams+
+ register: wall("#FFF6E8","#FCE6E4")+beams+floor+bunting+
    R(268,34,98,126,10,"#EBC096")+R(277,43,80,108,4,"#E9F4FB")+C(338,70,17,"#FFD98A")+P("M277 126q26-30 48-6 14-18 32-4v35h-80z","#CBE3B4")+R(315,43,5,108,0,"#EBC096")+
-   R(26,70,100,9,4,"#F1CDA6")+R(26,128,100,9,4,"#F1CDA6")+books(34,70)+plant(104,108)+
-   R(28,208,62,52,6,"#E3B583")+R(28,208,62,12,6,"#EFC99B")+R(52,208,13,24,0,"#F7D9B4")+R(42,168,48,40,6,"#EBC096")+R(60,168,12,18,0,"#F7D9B4")+plant(342,232),
+   brackets(26,79,100,"#E0B48A")+brackets(26,137,100,"#E0B48A")+R(26,70,100,9,4,"#F1CDA6")+R(26,128,100,9,4,"#F1CDA6")+books(34,70)+plant(104,108)+
+   contact(59,254,42)+`<g transform="translate(0 -6)">`+R(28,208,62,52,6,"#E3B583")+R(28,208,62,12,6,"#EFC99B")+R(52,208,13,24,0,"#F7D9B4")+R(42,168,48,40,6,"#EBC096")+R(60,168,12,18,0,"#F7D9B4")+"</g>"+contact(348,253,18)+plant(348,232),
  // Forgot password: evening, a moon in the window and a warm desk lamp.
- forgot: wall("#E9CFDC","#F6DCDD")+
-   R(32,30,98,116,10,"#B98FA0")+R(41,39,80,98,4,"#6F6390")+C(98,66,15,"#FFE9B0")+C(105,61,13,"#6F6390")+
-   C(58,58,2,"#FFF8F1")+C(72,94,1.6,"#FFF8F1")+C(106,108,2,"#FFF8F1")+C(54,118,1.4,"#FFF8F1")+R(79,39,4,98,0,"#B98FA0")+
-   P("M326 92 278 214h112l-20-122z","#FFE9B0",'opacity=".45"')+R(344,104,6,116,3,"#C98F76")+P("M318 76h58l-9 30h-40z","#E57F93")+R(326,216,42,8,4,"#C98F76")+
-   R(270,48,88,8,4,"#D9A982")+R(282,20,12,28,3,"#E98A9C")+R(297,24,10,24,3,"#FFF8F1"),
+ forgot: wall("#E9CFDC","#F6DCDD")+floor+lights+
+   `<g transform="translate(0 14)">`+R(32,30,98,116,10,"#B98FA0")+R(41,39,80,98,4,"#6F6390")+C(98,66,15,"#FFE9B0")+C(105,61,13,"#6F6390")+
+   C(58,58,2,"#FFF8F1")+C(72,94,1.6,"#FFF8F1")+C(106,108,2,"#FFF8F1")+C(54,118,1.4,"#FFF8F1")+R(79,39,4,98,0,"#B98FA0")+"</g>"+
+   `<defs><linearGradient id="beam" gradientUnits="userSpaceOnUse" x1="0" y1="106" x2="0" y2="252"><stop offset="0" stop-color="#FFE9B0" stop-opacity=".75"/><stop offset="1" stop-color="#FFE9B0" stop-opacity=".2"/></linearGradient></defs>`+P("M327 106h40l33 146H294z","url(#beam)")+`<ellipse cx="347" cy="252" rx="53" ry="7" fill="#FFE9B0" opacity=".55"/>`+contact(347,253,28)+R(344,104,6,146,3,"#C98F76")+P("M318 76h58l-9 30h-40z","#E57F93")+R(326,246,42,8,4,"#C98F76")+
+   `<g transform="translate(-30 22)">`+brackets(270,56,88,"#C89978")+R(270,48,88,8,4,"#D9A982")+R(282,20,12,28,3,"#E98A9C")+R(297,24,10,24,3,"#FFF8F1")+"</g>",
  // Verify: the garden, with a mailbox waiting for the code.
  verify: wall("#E4F2FA","#FFF3E6")+C(52,54,22,"#FFE3A3")+
    P("M0 184q70-58 150-20 90-64 240-6v122H0z","#D3E7BC")+P("M0 216q100-44 200-8 100-34 190 2v70H0z","#BFDCA8")+
    C(96,62,13,"#FFFFFF")+C(112,58,17,"#FFFFFF")+C(130,64,12,"#FFFFFF")+
-   [14,42,70,98].map(x=>P(`M${x} 232v-58l9-10 9 10v58z`,"#FFF8F1")).join("")+R(8,188,112,7,3,"#F3E3D3")+
    R(324,160,12,110,4,"#C98F76")+P("M298 108a32 32 0 0 1 64 0v52h-64z","#E57F93")+P("M298 108a32 32 0 0 1 32-32 32 32 0 0 0-22 32v52h-10z","#C9677E")+
    R(316,112,36,6,3,"#7A2F43")+R(362,86,5,44,2,"#C98F76")+P("M367 88h19v17h-19z","#F2C66A")+
    R(312,124,42,28,4,"#FFF8F1")+P("M312 127l21 15 21-15","none",'stroke="#E98A9C" stroke-width="3"'),
@@ -48,7 +66,7 @@ const FRONTS: Record<SceneKind, string> = {
  login: counter("#F9DFC2","#F2CFAC","#EBC39B")+R(150,244,90,26,13,"#F7D9B4")+plant(84,193)+R(276,199,46,13,4,"#E98A9C")+R(280,189,40,10,3,"#FFF8F1"),
  register: shadow+R(104,220,182,60,6,"#E3B583")+P("M104 220 82 206h56l12 14zM286 220l22-14h-56l-12 14z","#EFC99B")+R(104,220,182,12,0,"#D9A772")+R(180,220,30,36,0,"#F7D9B4")+P("M222 258l10-12 10 12M232 248v22","none",'stroke="#B9835C" stroke-width="3"'),
  forgot: counter("#E8C3A2","#D9AE8C","#C89978")+R(96,240,92,30,7,"#E8C3A2")+R(202,240,92,30,7,"#E8C3A2")+C(142,255,4,"#8E6B5E")+C(248,255,4,"#8E6B5E")+R(78,201,44,11,3,"#F7AFC0")+R(82,191,38,10,3,"#FFF8F1"),
- verify: shadow+R(50,232,290,48,6,"#C9E0B5")+R(50,226,290,10,5,"#F3E3D3")+[62,100,138,176,214,252,290].map(x=>P(`M${x} 280v-58l13-13 13 13v58z`,"#FFF8F1")).join("")+R(50,240,290,9,4,"#EBDCCB")+C(46,262,20,"#AFD19B")+C(344,264,22,"#AFD19B")+C(40,252,6,"#F7AFC0")+C(352,250,6,"#F7AFC0"),
+ verify: shadow+R(50,232,290,48,6,"#C9E0B5")+R(50,226,290,10,5,"#F3E3D3")+[62,100,138,176,214,252,290].map(x=>P(`M${x} 280v-58l13-13 13 13v58z`,"#FFF8F1")).join("")+R(50,240,290,9,4,"#EBDCCB")+R(50,252,290,6,3,"#EBDCCB")+C(46,262,20,"#AFD19B")+C(344,264,22,"#AFD19B")+C(40,252,6,"#F7AFC0")+C(352,250,6,"#F7AFC0"),
 };
 
 

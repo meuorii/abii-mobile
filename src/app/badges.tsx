@@ -6,7 +6,7 @@ import type { BadgeId, BadgeRarity } from "@/badges/types";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { Card } from "@/components/card";
 import { Rise } from "@/components/entrance";
-import { AnimatedFormScreen } from "@/components/form-screen";
+import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
 import { isPending, Loaded } from "@/components/loaded";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -31,7 +31,7 @@ export default function BadgesScreen() {
   if (isPending([badges])) return <PageSkeleton variant="badges" back />;
 
   return (
-    <AnimatedFormScreen hero={<Hero eyebrow="Your achievements" title="Every milestone matters!" description="Celebrate what you’ve earned." mood="hero-badges" back={{ label: "Profile", onPress: () => router.back() }} />}>
+    <FormScreen hero={<Hero eyebrow="Your achievements" title="Every milestone matters!" description="Celebrate what you’ve earned." mood="hero-badges" back={{ label: "Profile", onPress: () => router.back() }} />}>
       <Loaded resources={[badges]} ownBlocks>
         {() => {
           const all = badges.data!.badges;
@@ -88,7 +88,7 @@ export default function BadgesScreen() {
           </>
         ) : null}
       </BottomSheet>
-    </AnimatedFormScreen>
+    </FormScreen>
   );
 }
 

@@ -1,8 +1,10 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
 import { StyleSheet, Text, View } from "react-native";
+import Animated from "react-native-reanimated";
 import { useSession } from "@/auth/session";
 import { Card, SelectCard } from "@/components/card";
+import { Glide, Stagger } from "@/components/entrance";
 import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
 import type { IconName } from "@/components/icon";
@@ -14,6 +16,7 @@ import { Button, Notice } from "@/components/ui";
 import { availableCount, type Filter, type Mode, type Scope } from "@/quiz/logic";
 import { MODE_LABELS } from "@/quiz/session";
 import { useResource, useSubmit } from "@/subjects/data";
+import { appear } from "@/motion";
 import { spacing, type } from "@/theme";
 
 type Counts = Partial<Record<Mode, number>>;
@@ -33,10 +36,10 @@ export default function ReviewSetup() {
 
   return (
     <FormScreen hero={<Hero eyebrow="Ready?" title="Let’s review!" description="Choose your cards and review mode." mood="hero-review-setup" back={{ label: "Review", onPress: () => router.back() }} />}>
-      <Loaded resources={[setup]}>
+      <Loaded resources={[setup]} ownBlocks>
         {() => (setup.data!.totalCards
           ? <Options setup={setup.data!} />
-          : <EmptyState title="No flashcards yet" message="Quizzes are built from your own flashcards." action={{ label: "Go to My Subjects", onPress: () => router.dismissTo("/subjects") }} />)}
+          : <Stagger><EmptyState title="No flashcards yet" message="Quizzes are built from your own flashcards." action={{ label: "Go to My Subjects", onPress: () => router.dismissTo("/subjects") }} /></Stagger>)}
       </Loaded>
     </FormScreen>
   );
@@ -70,7 +73,7 @@ function Options({ setup }: { setup: Setup }) {
   }
 
   return (
-    <>
+    <Stagger>
       <View style={styles.group}>
         <Text style={type.section}>Review Filter</Text>
         <SelectCard title="All available cards" description="Everything eligible in your scope." icon="cards" selected={filter === "all"} onPress={() => setFilter("all")} />
@@ -81,8 +84,8 @@ function Options({ setup }: { setup: Setup }) {
         <SelectCard title="All Subjects and Topics" selected={scope === "all"} onPress={() => setScope("all")} />
         <SelectCard title="Specific Subject" selected={scope === "subject"} onPress={() => setScope("subject")} />
         <SelectCard title="Specific Topic" selected={scope === "topic"} onPress={() => setScope("topic")} />
-        {scope !== "all" ? <SelectField label="Subject" value={subjectId} placeholder="Choose a subject…" options={setup.subjects.map((item) => ({ value: item.id, label: item.name }))} onChange={(value) => { setSubjectId(value); setTopicId(""); }} /> : null}
-        {scope === "topic" && subject ? <SelectField label="Topic" value={topicId} placeholder={subject.topics.length ? "Choose a topic…" : "No topics available"} options={subject.topics.map((item) => ({ value: item.id, label: item.name }))} onChange={setTopicId} /> : null}
+        {scope !== "all" ? <Animated.View entering={appear}><SelectField label="Subject" value={subjectId} placeholder="Choose a subject…" options={setup.subjects.map((item) => ({ value: item.id, label: item.name }))} onChange={(value) => { setSubjectId(value); setTopicId(""); }} /></Animated.View> : null}
+        {scope === "topic" && subject ? <Animated.View entering={appear}><SelectField label="Topic" value={topicId} placeholder={subject.topics.length ? "Choose a topic…" : "No topics available"} options={subject.topics.map((item) => ({ value: item.id, label: item.name }))} onChange={setTopicId} /></Animated.View> : null}
       </View>
       <View style={styles.group}>
         <Text style={type.section}>Quiz Mode</Text>
@@ -95,14 +98,14 @@ function Options({ setup }: { setup: Setup }) {
           );
         })}
       </View>
-      <Card>
+      <Glide><Card>
         <Text style={type.section}>Quiz Summary</Text>
         <Text style={type.display}>{available ?? "—"}</Text>
         <Text style={type.muted}>{`Eligible questions. ${guidance}`}</Text>
         {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
         <Button label="Start Quiz" busy={submit.busy} disabled={!mode || !available} onPress={start} />
-      </Card>
-    </>
+      </Card></Glide>
+    </Stagger>
   );
 }
 

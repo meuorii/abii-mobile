@@ -16,7 +16,7 @@ import { ConfirmSheet } from "@/components/sheets";
 import { ToggleRow } from "@/components/toggle-row";
 import { Button, Notice } from "@/components/ui";
 import { ApiError } from "@/lib/api";
-import { cssEaseOut, duration } from "@/motion";
+import { appear, cssEaseOut, duration } from "@/motion";
 import { firstUnanswered, roundProgress, SECONDS, type Prefs, type Result } from "@/quiz/logic";
 import { usePrefs } from "@/quiz/prefs";
 import type { Session } from "@/quiz/session";
@@ -139,8 +139,9 @@ function Play({ session, onSession, prefs, onPrefs }: { session: Session; onSess
         <Text style={type.helper}>{`${progress.position}/${progress.total}`}</Text>
         <Round icon="sliders" label="Quiz settings" onPress={() => setSettings(true)} />
       </View>
+      {/* Each question fades in; the fade never holds back a tap. */}
+      <Animated.View key={`${question.index}-${question.round}`} entering={appear} style={styles.grow}>
       <QuestionCard
-        key={`${question.index}-${question.round}`}
         sessionId={session.id} question={question} result={result} isLast={index >= session.questions.length - 1}
         prefs={prefs} onDraft={(value) => { dirty.current = value; }} onAnswered={answered} onNext={next}
         paused={leaving || settings || Boolean(error)} finishing={finishing}
@@ -158,6 +159,7 @@ function Play({ session, onSession, prefs, onPrefs }: { session: Session; onSess
           </>
         }
       />
+      </Animated.View>
       <BottomSheet visible={settings} title="Quiz settings" onClose={() => setSettings(false)}>
         <ToggleRow label="Auto-submit" value={prefs.autoSubmit} onChange={(autoSubmit) => onPrefs({ autoSubmit })} />
         <ToggleRow label="Auto-next" value={prefs.autoNext} onChange={(autoNext) => onPrefs({ autoNext })} />
