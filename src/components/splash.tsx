@@ -5,6 +5,7 @@ import { FrameSvg } from "@/mascot/frame-svg";
 import { SPLASH_LOOP, SPLASH_STILL, splashFrame } from "@/mascot/splash-frame";
 import { useClock, useForeground, useLiveReducedMotion } from "@/mascot/use-motion";
 import { duration, easeOut, SPLASH_MIN_MS } from "@/motion";
+import { timed } from "@/perf";
 import { colors } from "@/theme";
 
 type Props = {
@@ -34,7 +35,8 @@ export function Splash({ ready, wholeLoop, onLeave, onDone }: Props) {
     },
     [ready, wholeLoop],
   );
-  useClock(foreground && !reduced && !leaving, 24, onFrame);
+  // Nothing scrolls under it, and it has to finish its loop.
+  useClock(foreground && !reduced && !leaving, 24, onFrame, { steady: true });
 
   // Without a loop to wait for (reduced motion, or a short reload) a minimum time is enough.
   useEffect(() => {
@@ -85,7 +87,7 @@ export function Splash({ ready, wholeLoop, onLeave, onDone }: Props) {
   return (
     <Animated.View style={[styles.screen, overlay]} pointerEvents={leaving ? "none" : "auto"} accessible accessibilityLabel="Abii is loading">
       <Animated.View style={head}>
-        <FrameSvg xml={splashFrame(reduced ? SPLASH_STILL : leaving ? 0 : seconds)} width={300} height={260} />
+        <FrameSvg xml={timed("splash", () => splashFrame(reduced ? SPLASH_STILL : leaving ? 0 : seconds))} perf={{ name: "splash", fps: 24 }} width={300} height={260} />
       </Animated.View>
     </Animated.View>
   );

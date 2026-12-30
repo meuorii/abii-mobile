@@ -1,24 +1,14 @@
-import { useCallback, useEffect, useRef, useState, type ComponentRef } from "react";
-import { useWindowDimensions, View } from "react-native";
+import { useIsFocused } from "expo-router";
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { View } from "react-native";
 import { FrameSvg } from "@/mascot/frame-svg";
+import { loopTime } from "@/mascot/pacing";
+import { badgeSlots, MAX_MOVING_BADGES } from "@/mascot/stage";
+import { timed } from "@/perf";
 import { useClock, useForeground, useLiveReducedMotion } from "@/mascot/use-motion";
+import { useOnScreen } from "@/mascot/use-on-screen";
 import { BADGE_DURATION, badgeFrame, badgeStill, type VectorBadgeId } from "./badge-frames";
 import { grey } from "./grey";
-
-/** True while any part of the view is inside the window. Checked a few times a second. */
-function useOnScreen(active: boolean) {
-  const ref = useRef<ComponentRef<typeof View>>(null);
-  const { height } = useWindowDimensions();
-  const [onScreen, setOnScreen] = useState(false);
-  useEffect(() => {
-    if (!active) return;
-    const check = () => ref.current?.measureInWindow((_x, y, _width, size) => setOnScreen(y + size > 0 && y < height));
-    check();
-    const timer = setInterval(check, 300);
-    return () => clearInterval(timer);
-  }, [active, height]);
-  return [ref, onScreen] as const;
-}
 
 type Props = {
   id: VectorBadgeId;
@@ -38,20 +28,31 @@ type Props = {
 export function BadgeArt({ id, size, locked = false, visible = true, fps = 12, delay = 0, label = "" }: Props) {
   const reduced = useLiveReducedMotion();
   const foreground = useForeground();
-  const moves = !locked && !reduced && visible && foreground;
-  const [ref, onScreen] = useOnScreen(moves);
+  const focused = useIsFocused();
+  const moves = !locked && !reduced && visible && foreground && focused;
+  const [ref, onScreen] = useOnScreen(moves, false);
   const [seconds, setSeconds] = useState(() => badgeStill(id));
   // Starts from the still pose, so nothing jumps when the movement begins.
-  const draw = useCallback((played: number) => setSeconds((badgeStill(id) + played) % BADGE_DURATION), [id]);
+  const draw = useCallback((played: number) => setSeconds(loopTime(badgeStill(id) + played, BADGE_DURATION, fps)), [id, fps]);
   const [ready, setReady] = useState(delay === 0);
   useEffect(() => {
     const timer = setTimeout(() => setReady(true), delay);
     return () => clearTimeout(timer);
   }, [delay]);
-  useClock(moves && onScreen && ready, fps, draw);
+  // Only a few move at once; the others keep the pose they have.
+  const [owner] = useState(() => ({}));
+  const wants = moves && onScreen && ready;
+  useEffect(() => {
+    if (!wants) return;
+    badgeSlots.request(owner);
+    return () => badgeSlots.release(owner);
+  }, [wants, owner]);
+  const slot = useSyncExternalStore(badgeSlots.subscribe, () => badgeSlots.slotOf(owner));
+  useClock(wants && slot >= 0, fps, draw, { offset: (Math.max(0, slot) * 1000) / fps / MAX_MOVING_BADGES });
 
   const frame = badgeFrame(id, locked || reduced ? badgeStill(id) : seconds);
-  const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${locked ? grey(frame) : frame}</svg>`;
+  // All badges are reported together.
+  const xml = timed("badge", () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">${locked ? grey(frame) : frame}</svg>`);
 
   return (
     <View
@@ -63,7 +64,7 @@ export function BadgeArt({ id, size, locked = false, visible = true, fps = 12, d
       accessibilityLabel={label || undefined}
       importantForAccessibility={label ? "yes" : "no-hide-descendants"}
     >
-      <FrameSvg xml={xml} width={size} height={size} />
+      <FrameSvg xml={xml} cache={!locked} perf={{ name: "badge", fps }} width={size} height={size} />
     </View>
   );
 }

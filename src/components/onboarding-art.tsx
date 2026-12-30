@@ -1,9 +1,10 @@
 import { useCallback, useState } from "react";
 import { StyleSheet, View } from "react-native";
 import Animated, { useAnimatedStyle, type SharedValue } from "react-native-reanimated";
-import { SvgXml } from "react-native-svg";
-import { FrameSvg } from "@/mascot/frame-svg";
-import { onboardingAbii, ONBOARDING_STILL, OVERSCAN, SCENES, type OnboardingScene } from "@/mascot/onboarding-scene";
+import { FrameSvg, StillSvg } from "@/mascot/frame-svg";
+import { onboardingAbii, ONBOARDING_LOOP, ONBOARDING_STILL, OVERSCAN, SCENES, type OnboardingScene } from "@/mascot/onboarding-scene";
+import { loopTime } from "@/mascot/pacing";
+import { timed } from "@/perf";
 import { useClock } from "@/mascot/use-motion";
 
 /** How far behind the page the background stays while swiping. */
@@ -23,7 +24,7 @@ type Props = {
 
 export function OnboardingArt({ scene, label, width, height, playing, reduced, index, scrollX }: Props) {
   const [seconds, setSeconds] = useState(0);
-  useClock(playing && !reduced, 24, useCallback((value: number) => setSeconds(value % 6), []));
+  useClock(playing && !reduced, 24, useCallback((value: number) => setSeconds(loopTime(value, ONBOARDING_LOOP, 24)), []));
   const t = reduced ? ONBOARDING_STILL[scene] : seconds;
   const layers = SCENES[scene];
   // The 390 x 520 board covers the space and stays on its bottom edge.
@@ -35,12 +36,12 @@ export function OnboardingArt({ scene, label, width, height, playing, reduced, i
   return (
     <View style={{ width, height, overflow: "hidden" }} accessible accessibilityRole="image" accessibilityLabel={label}>
       <Animated.View style={[StyleSheet.absoluteFill, behind]}>
-        <SvgXml style={wide} xml={layers.back} width={wide.width} height={wide.height} />
-        <FrameSvg style={wide} xml={layers.life(t)} width={wide.width} height={wide.height} />
+        <StillSvg style={wide} xml={layers.back} width={wide.width} height={wide.height} />
+        <FrameSvg cache style={wide} xml={timed(`onboarding:${scene}:background`, () => layers.life(t))} perf={{ name: `onboarding:${scene}:background`, fps: 24 }} width={wide.width} height={wide.height} />
       </Animated.View>
-      <FrameSvg style={board} xml={onboardingAbii(scene, t)} width={board.width} height={board.height} />
-      <SvgXml style={board} xml={layers.front} width={board.width} height={board.height} />
-      <FrameSvg style={board} xml={layers.props(t)} width={board.width} height={board.height} />
+      <FrameSvg cache style={board} xml={timed(`onboarding:${scene}:abii`, () => onboardingAbii(scene, t))} perf={{ name: `onboarding:${scene}:abii`, fps: 24 }} width={board.width} height={board.height} />
+      <StillSvg style={board} xml={layers.front} width={board.width} height={board.height} />
+      <FrameSvg cache style={board} xml={timed(`onboarding:${scene}:props`, () => layers.props(t))} perf={{ name: `onboarding:${scene}:props`, fps: 24 }} width={board.width} height={board.height} />
     </View>
   );
 }

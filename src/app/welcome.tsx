@@ -9,6 +9,7 @@ import { WelcomeArt } from "@/components/welcome-art";
 import { useLiveReducedMotion } from "@/mascot/use-motion";
 import { duration } from "@/motion";
 import { colors, fonts, radius, spacing, type } from "@/theme";
+import { holdForScroll } from "@/mascot/stage";
 
 export default function WelcomeScreen() {
   const { width, height } = useWindowDimensions();
@@ -33,7 +34,7 @@ export default function WelcomeScreen() {
         <WelcomeArt height={art} />
       </Animated.View>
       <Animated.View style={styles.sheet} entering={enter(80)}>
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}>
+        <ScrollView onScroll={holdForScroll} scrollEventThrottle={100} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.lg }]}>
           <View style={styles.copy}>
             <Animated.Text style={styles.wordmark} entering={enter(160)}>
               abii.

@@ -13,14 +13,20 @@ function createScreen() {
   const blocks = new Set<Block>();
   let focused = false;
   let batch = 0;
+  let scrolled = false;
+  const seen = new Set<string>();
   return {
+    /** List rows that have already arrived during this visit. */
+    seen,
+    scrolled: () => scrolled,
+    scroll() { scrolled = true; if (focused) blocks.forEach((block) => block.check()); },
     add(block: Block) {
       blocks.add(block);
       return () => { blocks.delete(block); };
     },
     focus(value: boolean) { focused = value; },
     check() { if (focused) blocks.forEach((block) => block.check()); },
-    reset() { blocks.forEach((block) => block.reset()); },
+    reset() { seen.clear(); scrolled = false; blocks.forEach((block) => block.reset()); },
     /** Blocks that come into view together arrive one after another. */
     nextDelay() {
       if (batch === 0) setTimeout(() => { batch = 0; }, duration.stagger);
@@ -86,4 +92,42 @@ export function Rise({ style, children }: { style?: StyleProp<ViewStyle>; childr
     transform: [{ translateY: reduced ? 0 : RISE.distance * (1 - shown.value) }],
   }), [reduced]);
   return <Animated.View ref={view} onLayout={check} style={[style, animated]}>{children}</Animated.View>;
+}
+
+const ROW = { stagger: 40, steps: 6, duration: 220 } as const;
+
+/**
+ * One row of a list. The first ones rise one after another; rows reached by scrolling only fade in.
+ * A row the list built again keeps showing, so it does not replay.
+ */
+export function ListRise({ id, index, children }: { id: string; index: number; children: ReactNode }) {
+  const screen = useContext(ScreenContext);
+  const reduced = useLiveReducedMotion();
+  const { height } = useWindowDimensions();
+  const view = useRef<ComponentRef<typeof Animated.View>>(null);
+  const done = !screen || screen.seen.has(id);
+  const revealed = useRef(done);
+  const shown = useSharedValue(done ? 1 : 0);
+  const lift = useSharedValue(0);
+
+  const check = useCallback(() => {
+    if (!screen || revealed.current) return;
+    view.current?.measureInWindow((_x, y, _width, rowHeight) => {
+      if (revealed.current || !rowHeight || y > height - RISE.viewMargin) return;
+      revealed.current = true;
+      screen.seen.add(id);
+      const first = !screen.scrolled();
+      lift.set(first ? RISE.distance : 0);
+      const timing = { duration: ROW.duration, easing: easeOut, reduceMotion: ReduceMotion.Never };
+      shown.set(withDelay(first ? Math.min(index, ROW.steps - 1) * ROW.stagger : 0, withTiming(1, timing), ReduceMotion.Never));
+    });
+  }, [screen, id, index, height, shown, lift]);
+
+  useEffect(() => screen?.add({ check, reset: () => { revealed.current = false; shown.set(0); } }), [screen, check, shown]);
+
+  const animated = useAnimatedStyle(() => ({
+    opacity: shown.value,
+    transform: [{ translateY: reduced ? 0 : lift.value * (1 - shown.value) }],
+  }), [reduced]);
+  return <Animated.View ref={view} onLayout={check} style={animated}>{children}</Animated.View>;
 }

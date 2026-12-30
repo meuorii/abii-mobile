@@ -1,7 +1,11 @@
 import { useCallback, useRef, useState } from "react";
+import { View } from "react-native";
+import { timed } from "@/perf";
 import { ABII_CLIPS, abiiFrame, type AbiiMood } from "./abii-frames";
 import { FrameSvg } from "./frame-svg";
+import { loopTime } from "./pacing";
 import { useClock, useForeground, useLiveReducedMotion } from "./use-motion";
+import { useOnScreen } from "./use-on-screen";
 
 // Still poses for reduced motion, matching the web.
 const STILL_AT: Partial<Record<AbiiMood, number>> = {
@@ -38,12 +42,14 @@ function Player({ mood = "idle", size = 144, viewBox = CROP.hero, visible = true
   const [frame, setFrame] = useState(0);
   const { duration, loop } = ABII_CLIPS[mood];
   const done = !loop && !settle && frame >= duration;
-  const running = visible && foreground && !reduced && !done;
+  const wanted = visible && foreground && !reduced && !done;
+  const [ref, onScreen] = useOnScreen(wanted, true);
+  const running = wanted && onScreen;
 
   const draw = useCallback(
     (played: number) => {
       // A play-once clip holds its last frame.
-      const seconds = settle ? played : loop ? played % duration : Math.min(played, duration);
+      const seconds = settle ? played : loop ? loopTime(played, duration, 30) : Math.min(played, duration);
       setFrame(seconds);
       if (!onStats) return;
       const now = performance.now();
@@ -59,17 +65,23 @@ function Player({ mood = "idle", size = 144, viewBox = CROP.hero, visible = true
   useClock(running, 30, draw);
 
   const seconds = reduced ? (STILL_AT[mood] ?? 0) : frame;
-  const xml = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${abiiFrame(mood, seconds)}</svg>`;
+  const xml = timed(`abii:${mood}`, () => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${viewBox}">${abiiFrame(mood, seconds)}</svg>`);
   const [, , width = 1, height = 1] = viewBox.split(" ").map(Number);
 
+  const tall = (size * height) / width;
+
   return (
-    <FrameSvg
-      xml={xml}
-      width={size}
-      height={(size * height) / width}
-      accessible={Boolean(label)}
-      accessibilityLabel={label || undefined}
-      importantForAccessibility={label ? "yes" : "no-hide-descendants"}
-    />
+    <View ref={ref} collapsable={false} style={{ width: size, height: tall }}>
+      <FrameSvg
+        xml={xml}
+        cache={loop && !settle}
+        perf={{ name: `abii:${mood}`, fps: 30 }}
+        width={size}
+        height={tall}
+        accessible={Boolean(label)}
+        accessibilityLabel={label || undefined}
+        importantForAccessibility={label ? "yes" : "no-hide-descendants"}
+      />
+    </View>
   );
 }

@@ -1,13 +1,14 @@
 import { Tabs } from "expo-router/js-tabs";
 import { Easing } from "react-native";
 import { FloatingTabBar } from "@/components/tab-bar";
+import { holdForTransition } from "@/mascot/stage";
 import { useLiveReducedMotion } from "@/mascot/use-motion";
 import { duration, RISE } from "@/motion";
 
 export default function TabsLayout() {
   const reduced = useLiveReducedMotion();
   return (
-    <Tabs screenOptions={{
+    <Tabs screenListeners={{ focus: holdForTransition }} screenOptions={{
       headerShown: false,
       transitionSpec: { animation: "timing", config: { duration: duration.tab, easing: Easing.out(Easing.cubic) } },
       // Fade with a slight shift towards the tab's side; reduced motion only fades.

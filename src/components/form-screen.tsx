@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View, type ScrollViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { holdForScroll } from "@/mascot/stage";
 import { colors, spacing } from "@/theme";
 import { EntranceProvider, useEntrance } from "./entrance";
 
@@ -12,7 +13,7 @@ export function FormScreen({ hero, children, refreshControl, onScroll, onContent
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding">
       <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}
-        onScroll={onScroll} scrollEventThrottle={32} onContentSizeChange={onContentSizeChange}>
+        onScroll={() => { holdForScroll(); onScroll?.(); }} scrollEventThrottle={32} onContentSizeChange={onContentSizeChange}>
         {hero}
         <View style={styles.content}>{children}</View>
       </ScrollView>

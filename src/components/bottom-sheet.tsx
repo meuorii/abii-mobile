@@ -1,7 +1,8 @@
-import type { ReactNode } from "react";
+import { useContext, useEffect, type ReactNode } from "react";
 import { KeyboardAvoidingView, Modal, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import Animated, { ReduceMotion, SlideInDown } from "react-native-reanimated";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { cover, CoverDepth } from "@/mascot/stage";
 import { duration, easeSheet } from "@/motion";
 import { colors, radius, spacing, type } from "@/theme";
 
@@ -10,17 +11,22 @@ const enter = SlideInDown.duration(duration.sheet).easing(easeSheet).reduceMotio
 /** Closes on the backdrop and the Android back button. */
 export function BottomSheet({ visible, title, onClose, children }: { visible: boolean; title: string; onClose: () => void; children: ReactNode }) {
   const insets = useSafeAreaInsets();
+  const depth = useContext(CoverDepth);
+  // Drawings behind an open sheet stop.
+  useEffect(() => (visible ? cover.add() : undefined), [visible]);
   return (
-    <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
-      <KeyboardAvoidingView style={styles.root} behavior="padding">
-        <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
-        <Animated.View entering={enter} style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]} accessibilityViewIsModal>
-          <View style={styles.grabber} />
-          <Text style={type.heading} accessibilityRole="header">{title}</Text>
-          <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
-        </Animated.View>
-      </KeyboardAvoidingView>
-    </Modal>
+    <CoverDepth value={depth + 1}>
+      <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent navigationBarTranslucent>
+        <KeyboardAvoidingView style={styles.root} behavior="padding">
+          <Pressable style={styles.backdrop} onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" />
+          <Animated.View entering={enter} style={[styles.sheet, { paddingBottom: insets.bottom + spacing.xl }]} accessibilityViewIsModal>
+            <View style={styles.grabber} />
+            <Text style={type.heading} accessibilityRole="header">{title}</Text>
+            <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">{children}</ScrollView>
+          </Animated.View>
+        </KeyboardAvoidingView>
+      </Modal>
+    </CoverDepth>
   );
 }
 

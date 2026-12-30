@@ -1,5 +1,6 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 import { useSession } from "@/auth/session";
 import { SearchToolbar } from "@/components/form";
 import { Hero } from "@/components/hero";
@@ -10,10 +11,12 @@ import { SegmentedTabs } from "@/components/segmented-tabs";
 import { ConfirmSheet, ListSheet, NameSheet } from "@/components/sheets";
 import { EmptyState } from "@/components/states";
 import { SubjectList } from "@/components/subject-list";
+import { ListRise, Rise } from "@/components/entrance";
 import { TabScreen } from "@/components/tab-screen";
 import { IconButton } from "@/components/ui";
 import { ifMatch, useResource } from "@/subjects/data";
 import { matches } from "@/subjects/logic";
+import { spacing } from "@/theme";
 import type { Folder, Subject } from "@/subjects/types";
 
 type Tab = "folders" | "subjects";
@@ -38,31 +41,32 @@ export default function SubjectsTab() {
       <SearchToolbar placeholder={tab === "folders" ? "Search folders" : "Search subjects"} value={query} onChangeText={setQuery}>
         <IconButton icon={tab === "folders" ? "folderPlus" : "plus"} label={tab === "folders" ? "New folder" : "New subject"} variant="primary" onPress={() => setCreating(true)} />
       </SearchToolbar>
-      <Loaded resources={[folders, subjects]}>
+      <Loaded resources={[folders, subjects]} ownBlocks>
         {() => {
           const allFolders = folders.data?.folders ?? [];
           const allSubjects = subjects.data?.subjects ?? [];
           if (tab === "subjects") {
             const shown = allSubjects.filter((subject) => matches(subject.name, query));
-            if (!allSubjects.length) return <EmptyState title="No subjects yet" message="Create a subject and add flashcards to track your learning." action={{ label: "New Subject", onPress: () => setCreating(true) }} />;
-            if (!shown.length) return <EmptyState title="No matches" message="Try a different search." />;
-            return <SubjectList subjects={shown} folders={allFolders} onChanged={reload} />;
+            if (!allSubjects.length) return <Rise><EmptyState title="No subjects yet" message="Create a subject and add flashcards to track your learning." action={{ label: "New Subject", onPress: () => setCreating(true) }} /></Rise>;
+            if (!shown.length) return <Rise><EmptyState title="No matches" message="Try a different search." /></Rise>;
+            return <SubjectList grouped subjects={shown} folders={allFolders} onChanged={reload} />;
           }
           const shown = allFolders.filter((folder) => matches(folder.name, query));
-          if (!allFolders.length) return <EmptyState title="No folders yet" message="Folders group your subjects, for example by semester." action={{ label: "New Folder", onPress: () => setCreating(true) }} />;
-          if (!shown.length) return <EmptyState title="No matches" message="Try a different search." />;
+          if (!allFolders.length) return <Rise><EmptyState title="No folders yet" message="Folders group your subjects, for example by semester." action={{ label: "New Folder", onPress: () => setCreating(true) }} /></Rise>;
+          if (!shown.length) return <Rise><EmptyState title="No matches" message="Try a different search." /></Rise>;
           return (
-            <>
-              {shown.map((folder) => (
+            <View style={{ gap: spacing.lg }}>
+              {shown.map((folder, index) => (
+                <ListRise key={folder.id} id={folder.id} index={index}>
                 <FolderCard
-                  key={folder.id}
                   name={folder.name}
                   subjects={folder.subjectCount}
                   onPress={() => router.push({ pathname: "/subjects/folder/[folderId]", params: { folderId: folder.id } })}
                   onMore={() => setOpen({ folder, mode: "menu" })}
                 />
+                </ListRise>
               ))}
-            </>
+            </View>
           );
         }}
       </Loaded>

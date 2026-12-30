@@ -1,41 +1,57 @@
 import { router } from "expo-router";
 import { useState } from "react";
+import { Text, View } from "react-native";
 import { useSession } from "@/auth/session";
 import { useSubmit } from "@/subjects/data";
+import { groupByFolder } from "@/subjects/logic";
 import type { Folder, Subject } from "@/subjects/types";
+import { spacing, type } from "@/theme";
+import { ListRise } from "./entrance";
 import { SubjectCard } from "./library-cards";
 import { ConfirmSheet, ListSheet, NameSheet } from "./sheets";
 import { useToast } from "./toast";
 
 type Open = { subject: Subject; mode: "menu" | "rename" | "move" | "delete" };
 
-/** Subject cards with rename, move and delete. */
-export function SubjectList({ subjects, folders, onChanged }: { subjects: Subject[]; folders: Folder[]; onChanged: () => Promise<void> }) {
+/** Subject cards with rename, move and delete. `grouped` puts them under their folders. */
+export function SubjectList({ subjects, folders, onChanged, grouped = false }: { subjects: Subject[]; folders: Folder[]; onChanged: () => Promise<void>; grouped?: boolean }) {
   const { request } = useSession();
   const [open, setOpen] = useState<Open>();
   const close = () => setOpen(undefined);
   const submit = useSubmit();
   const toast = useToast();
-  const folderName = (id: string | null) => folders.find((folder) => folder.id === id)?.name ?? "No folder";
 
   async function change(subject: Subject, body: object) {
     await request(`/api/subjects/${subject.id}`, { method: "PATCH", body });
     await onChanged();
   }
 
+  const card = (subject: Subject, index: number) => (
+    <ListRise key={subject.id} id={subject.id} index={index}>
+      <SubjectCard
+        name={subject.name}
+        topics={subject.topicCount}
+        cards={subject.flashcardCount}
+        onPress={() => router.push({ pathname: "/subjects/[subjectId]", params: { subjectId: subject.id } })}
+        onMore={() => setOpen({ subject, mode: "menu" })}
+      />
+    </ListRise>
+  );
+  const groups = grouped ? groupByFolder(subjects, folders) : null;
+
   return (
     <>
-      {subjects.map((subject) => (
-        <SubjectCard
-          key={subject.id}
-          name={subject.name}
-          folder={folderName(subject.subjectFolderId)}
-          topics={subject.topicCount}
-          cards={subject.flashcardCount}
-          onPress={() => router.push({ pathname: "/subjects/[subjectId]", params: { subjectId: subject.id } })}
-          onMore={() => setOpen({ subject, mode: "menu" })}
-        />
-      ))}
+      {groups ? groups.map((group, at) => {
+        const before = groups.slice(0, at).reduce((sum, item) => sum + item.subjects.length, 0);
+        return (
+          <View key={group.id || "none"} style={{ gap: spacing.md }}>
+            <ListRise id={`group-${group.id}`} index={before}>
+              <Text style={type.label} accessibilityRole="header">{`${group.name} · ${group.subjects.length}`}</Text>
+            </ListRise>
+            {group.subjects.map((subject, index) => card(subject, before + index))}
+          </View>
+        );
+      }) : <View style={{ gap: spacing.md }}>{subjects.map(card)}</View>}
       <ListSheet
         visible={open?.mode === "menu"}
         title={open?.subject.name ?? ""}

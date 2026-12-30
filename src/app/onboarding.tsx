@@ -8,6 +8,7 @@ import { OnboardingArt } from "@/components/onboarding-art";
 import { PressableScale } from "@/components/pressable-scale";
 import { Button } from "@/components/ui";
 import type { OnboardingScene } from "@/mascot/onboarding-scene";
+import { holdForSwipe, releaseHold } from "@/mascot/stage";
 import { useForeground, useLiveReducedMotion } from "@/mascot/use-motion";
 import { duration } from "@/motion";
 import { useOnboarding } from "@/onboarding/provider";
@@ -75,7 +76,8 @@ export default function OnboardingScreen() {
         showsHorizontalScrollIndicator={false}
         scrollEventThrottle={16}
         onScroll={onScroll}
-        onMomentumScrollEnd={(event) => { target.current = Math.round(event.nativeEvent.contentOffset.x / width); }}
+        onScrollBeginDrag={holdForSwipe}
+        onMomentumScrollEnd={(event) => { releaseHold(); target.current = Math.round(event.nativeEvent.contentOffset.x / width); }}
         entering={FadeIn.duration(duration.screenIn).reduceMotion(ReduceMotion.Never)}
       >
         {PAGES.map((item, index) => (

@@ -1,6 +1,7 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
-import { CardList } from "@/components/card-list";
+import { useCardList } from "@/components/card-list";
+import { Rise } from "@/components/entrance";
 import { SearchToolbar } from "@/components/form";
 import { Hero } from "@/components/hero";
 import { isPending, Loaded } from "@/components/loaded";
@@ -23,23 +24,25 @@ export default function TopicScreen() {
   const paste = () => router.push({ pathname: "/paste", params: { subjectId, topicId } });
   const reload = async () => { await Promise.all([topics.reload(), cards.reload()]); };
 
-  if (isPending([topics, cards])) return <PageSkeleton variant="list" back />;
+  const { list, sheets } = useCardList({ subjectId, all: inside, cards: inside.filter((card) => matches(`${card.question} ${card.answer}`, query)), query, onChanged: reload });
+
+  if (isPending([topics, cards])) return <PageSkeleton variant="cards" back />;
 
   return (
-    <TabScreen hero={<Hero title={topic?.name ?? "Topic"} description={cards.data ? `${inside.length} ${inside.length === 1 ? "flashcard" : "flashcards"}` : undefined} mood="hero-review" back={{ label: "Topics", onPress: () => router.back() }} />}>
+    <TabScreen list={list} hero={<Hero title={topic?.name ?? "Topic"} description={cards.data ? `${inside.length} ${inside.length === 1 ? "flashcard" : "flashcards"}` : undefined} mood="hero-review" back={{ label: "Topics", onPress: () => router.back() }} />}>
       <SearchToolbar placeholder="Search cards" value={query} onChangeText={setQuery}>
         <IconButton icon="plus" label="New flashcard" variant="primary" onPress={add} />
         <IconButton icon="clipboard" label="Paste and import" onPress={paste} />
         <IconButton icon="play" label="Study this topic" onPress={() => router.push({ pathname: "/review-setup", params: { subjectId, topicId } })} />
       </SearchToolbar>
-      <Loaded resources={[topics, cards]}>
+      <Loaded resources={[topics, cards]} ownBlocks>
         {() => {
-          if (!inside.length) return <EmptyState title="No flashcards yet" message="Write one, or paste questions and answers from your notes." action={{ label: "New Flashcard", onPress: add }} />;
-          const shown = inside.filter((card) => matches(`${card.question} ${card.answer}`, query));
-          if (!shown.length) return <EmptyState title="No matches" message="Try a different search." />;
-          return <CardList subjectId={subjectId} cards={shown} onChanged={reload} />;
+          if (!inside.length) return <Rise><EmptyState title="No flashcards yet" message="Write one, or paste questions and answers from your notes." action={{ label: "New Flashcard", onPress: add }} /></Rise>;
+          if (!list.rows.length) return <Rise><EmptyState title="No matches" message="Try a different search." /></Rise>;
+          return null;
         }}
       </Loaded>
+      {sheets}
     </TabScreen>
   );
 }

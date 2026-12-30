@@ -4,7 +4,7 @@ import { colors, radius, shadows, sizes, spacing } from "@/theme";
 import { Skeleton } from "./skeleton";
 import { TAB_BAR_SPACE } from "./tab-bar";
 
-export type PageVariant = "home" | "subjects" | "list" | "detail" | "review" | "setup" | "profile" | "progress" | "badges" | "form" | "quiz";
+export type PageVariant = "home" | "subjects" | "list" | "cards" | "detail" | "review" | "setup" | "profile" | "progress" | "badges" | "form" | "quiz";
 
 /** Same size and shape as Hero, so nothing jumps when the page arrives. */
 function HeroSkeleton({ back }: { back: boolean }) {
@@ -43,11 +43,16 @@ const Columns = ({ count, height }: { count: number; height: number }) => (
 
 const Tabs = () => <Skeleton height={sizes.touch} round={radius.pill} />;
 
-const Toolbar = () => (
+const Toolbar = ({ buttons = 1 }: { buttons?: number }) => (
   <View style={styles.row}>
     <View style={styles.grow}><Skeleton height={sizes.control} round={radius.pill} /></View>
-    <Skeleton height={sizes.control} width={sizes.control} round={radius.pill} />
+    {Array.from({ length: buttons }, (_, index) => <Skeleton key={index} height={sizes.control} width={sizes.control} round={radius.pill} />)}
   </View>
+);
+
+/** Cards of a list, spaced like the real ones. */
+const List = ({ count, height, gap = spacing.md }: { count: number; height: number; gap?: number }) => (
+  <View style={{ gap }}><Rows count={count} height={height} /></View>
 );
 
 /** One layout per page, following the real content. */
@@ -62,11 +67,13 @@ function Content({ variant }: { variant: PageVariant }) {
         </>
       );
     case "subjects":
-      return <><Tabs /><Toolbar /><Rows count={4} /></>;
+      return <><Tabs /><Toolbar /><List count={3} height={188} gap={spacing.lg} /></>;
     case "list":
-      return <><Toolbar /><Rows count={4} /></>;
+      return <><Toolbar /><List count={5} height={80} /></>;
+    case "cards":
+      return <><Toolbar buttons={3} /><List count={3} height={170} /></>;
     case "detail":
-      return <><Tabs /><Toolbar /><Rows count={3} height={96} /></>;
+      return <><Tabs /><Toolbar /><List count={3} height={200} /></>;
     case "review":
       return <><Box><Skeleton height={12} width={110} round={6} /><Heading width={220} /><Button /><Button /></Box><Heading width={200} /><Tabs /><Rows count={2} /></>;
     case "setup":
@@ -91,7 +98,7 @@ function Content({ variant }: { variant: PageVariant }) {
   }
 }
 
-const TAB_PAGES: PageVariant[] = ["home", "subjects", "list", "detail", "review", "profile"];
+const TAB_PAGES: PageVariant[] = ["home", "subjects", "list", "cards", "detail", "review", "profile"];
 
 /** The whole page, header included, while its first reply is on the way. */
 export function PageSkeleton({ variant, back = false }: { variant: PageVariant; back?: boolean }) {

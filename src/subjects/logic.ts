@@ -65,3 +65,20 @@ export function uuid() {
     return (letter === "x" ? value : (value & 3) | 8).toString(16);
   });
 }
+
+export const PAGE_SIZE = 20;
+
+/** How many cards are on screen. A different search starts again at the first page. */
+export type Page = { query: string; count: number };
+export const pageCount = (page: Page, query: string) => (page.query === query ? page.count : PAGE_SIZE);
+export const nextPage = (page: Page, query: string, total: number): Page => ({ query, count: Math.min(Math.max(total, PAGE_SIZE), pageCount(page, query) + PAGE_SIZE) });
+
+type InFolder = { subjectFolderId: string | null };
+
+/** Subjects under their folder, in the folders' order. Ones without a known folder come last. */
+export function groupByFolder<S extends InFolder>(subjects: readonly S[], folders: readonly { id: string; name: string }[]) {
+  const known = new Set(folders.map((folder) => folder.id));
+  return [...folders, { id: "", name: "No folder" }]
+    .map((folder) => ({ id: folder.id, name: folder.name, subjects: subjects.filter((subject) => (folder.id ? subject.subjectFolderId === folder.id : !subject.subjectFolderId || !known.has(subject.subjectFolderId))) }))
+    .filter((group) => group.subjects.length);
+}

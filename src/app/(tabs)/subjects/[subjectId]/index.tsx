@@ -1,7 +1,9 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { useState } from "react";
+import { View } from "react-native";
 import { useSession } from "@/auth/session";
-import { CardList } from "@/components/card-list";
+import { useCardList } from "@/components/card-list";
+import { ListRise, Rise } from "@/components/entrance";
 import { SearchToolbar } from "@/components/form";
 import { Hero } from "@/components/hero";
 import { TopicCard } from "@/components/library-cards";
@@ -15,6 +17,7 @@ import { IconButton } from "@/components/ui";
 import { ifMatch, useResource } from "@/subjects/data";
 import { matches } from "@/subjects/logic";
 import type { Flashcard, Subject, Topic } from "@/subjects/types";
+import { spacing } from "@/theme";
 
 type Tab = "topics" | "cards";
 type Open = { topic: Topic; mode: "menu" | "rename" | "delete" };
@@ -35,44 +38,50 @@ export default function SubjectScreen() {
   const subject = subjects.data?.subjects.find((item) => item.id === subjectId);
   const summary = topics.data && cards.data ? `${topics.data.topics.length} topics · ${cards.data.cards.length} flashcards` : undefined;
 
+  const every = cards.data?.cards ?? [];
+  const { list, sheets } = useCardList({ subjectId, all: every, cards: tab === "cards" ? every.filter((card) => matches(`${card.question} ${card.answer}`, query)) : [], query, onChanged: reload });
+
   if (isPending([subjects, topics, cards])) return <PageSkeleton variant="detail" back />;
 
   return (
-    <TabScreen hero={<Hero title={subject?.name ?? "Subject"} description={summary} mood="hero-subjects" back={{ label: "My Subjects", onPress: () => router.back() }} />}>
+    <TabScreen list={list} hero={<Hero title={subject?.name ?? "Subject"} description={summary} mood="hero-subjects" back={{ label: "My Subjects", onPress: () => router.back() }} />}>
       <SegmentedTabs options={[{ value: "topics", label: "Topics" }, { value: "cards", label: "All Flashcards" }]} value={tab} onChange={(next: Tab) => { setTab(next); setQuery(""); }} />
       <SearchToolbar placeholder={tab === "topics" ? "Search topics" : "Search cards"} value={query} onChangeText={setQuery}>
         <IconButton icon="play" label="Study this subject" onPress={() => router.push({ pathname: "/review-setup", params: { subjectId } })} />
         {tab === "topics" ? <IconButton icon="plus" label="New topic" variant="primary" onPress={() => setCreating(true)} /> : null}
       </SearchToolbar>
-      <Loaded resources={[topics, cards]}>
+      <Loaded resources={[topics, cards]} ownBlocks>
         {() => {
           if (tab === "cards") {
             const all = cards.data?.cards ?? [];
             const shown = all.filter((card) => matches(`${card.question} ${card.answer}`, query));
-            if (!all.length) return <EmptyState title="No flashcards yet" message="Open a topic to add your first flashcard." />;
-            if (!shown.length) return <EmptyState title="No matches" message="Try a different search." />;
-            return <CardList subjectId={subjectId} cards={shown} onChanged={reload} />;
+            if (!all.length) return <Rise><EmptyState title="No flashcards yet" message="Open a topic to add your first flashcard." /></Rise>;
+            if (!shown.length) return <Rise><EmptyState title="No matches" message="Try a different search." /></Rise>;
+            // The cards themselves are the rows of the screen's list.
+            return null;
           }
           const all = topics.data?.topics ?? [];
           const shown = all.filter((topic) => matches(topic.name, query));
-          if (!all.length) return <EmptyState title="No topics yet" message="Topics hold the flashcards of this subject." action={{ label: "New Topic", onPress: () => setCreating(true) }} />;
-          if (!shown.length) return <EmptyState title="No matches" message="Try a different search." />;
+          if (!all.length) return <Rise><EmptyState title="No topics yet" message="Topics hold the flashcards of this subject." action={{ label: "New Topic", onPress: () => setCreating(true) }} /></Rise>;
+          if (!shown.length) return <Rise><EmptyState title="No matches" message="Try a different search." /></Rise>;
           return (
-            <>
-              {shown.map((topic) => (
+            <View style={{ gap: spacing.md }}>
+              {shown.map((topic, index) => (
+                <ListRise key={topic.id} id={topic.id} index={index}>
                 <TopicCard
-                  key={topic.id}
                   name={topic.name}
                   cards={topic.flashcardCount}
                   onPress={() => router.push({ pathname: "/subjects/[subjectId]/topic/[topicId]", params: { subjectId, topicId: topic.id } })}
                   onMore={() => setOpen({ topic, mode: "menu" })}
                 />
+                </ListRise>
               ))}
-            </>
+            </View>
           );
         }}
       </Loaded>
 
+      {sheets}
       {creating ? (
         <NameSheet
           title="New Topic" label="Topic Name" confirm="Create" success="Topic created."

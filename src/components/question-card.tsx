@@ -16,6 +16,7 @@ import { Field } from "./form";
 import { Icon } from "./icon";
 import { PressableScale } from "./pressable-scale";
 import { Button, Notice } from "./ui";
+import { holdForScroll } from "@/mascot/stage";
 
 type Tone = "idle" | "selected" | "correct" | "wrong";
 const LOOK: Record<Tone, { background: string; border: string; text: string; tag: string }> = {
@@ -160,7 +161,7 @@ export function QuestionCard({ sessionId, question, result, isLast, prefs, top, 
 
   return (
     <>
-      <ScrollView ref={scroll} style={styles.grow} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <ScrollView onScroll={holdForScroll} scrollEventThrottle={100} ref={scroll} style={styles.grow} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
         {top}
         <View style={styles.question}>
           <Text style={type.eyebrow}>{KIND_LABELS[question.type]}</Text>

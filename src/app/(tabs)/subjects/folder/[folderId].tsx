@@ -8,6 +8,7 @@ import { PageSkeleton } from "@/components/page-skeleton";
 import { NameSheet } from "@/components/sheets";
 import { EmptyState } from "@/components/states";
 import { SubjectList } from "@/components/subject-list";
+import { Rise } from "@/components/entrance";
 import { TabScreen } from "@/components/tab-screen";
 import { IconButton } from "@/components/ui";
 import { useResource } from "@/subjects/data";
@@ -33,11 +34,11 @@ export default function FolderScreen() {
       <SearchToolbar placeholder="Search subjects" value={query} onChangeText={setQuery}>
         <IconButton icon="plus" label="New subject" variant="primary" onPress={() => setCreating(true)} />
       </SearchToolbar>
-      <Loaded resources={[folders, subjects]}>
+      <Loaded resources={[folders, subjects]} ownBlocks>
         {() => {
-          if (!inside.length) return <EmptyState title="No subjects in this folder" message="Create one here, or move a subject into this folder." action={{ label: "New Subject", onPress: () => setCreating(true) }} />;
+          if (!inside.length) return <Rise><EmptyState title="No subjects in this folder" message="Create one here, or move a subject into this folder." action={{ label: "New Subject", onPress: () => setCreating(true) }} /></Rise>;
           const shown = inside.filter((subject) => matches(subject.name, query));
-          if (!shown.length) return <EmptyState title="No matches" message="Try a different search." />;
+          if (!shown.length) return <Rise><EmptyState title="No matches" message="Try a different search." /></Rise>;
           return <SubjectList subjects={shown} folders={folders.data?.folders ?? []} onChanged={reload} />;
         }}
       </Loaded>

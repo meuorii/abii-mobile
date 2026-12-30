@@ -8,9 +8,12 @@ import { AccountFlowProvider } from "@/auth/flow";
 import { SessionProvider, useSession } from "@/auth/session";
 import { Splash } from "@/components/splash";
 import { ToastProvider } from "@/components/toast";
+import { holdForTransition } from "@/mascot/stage";
 import { duration } from "@/motion";
 import { hasUsedApp, needsOnboarding } from "@/onboarding/logic";
 import { OnboardingProvider, useOnboarding } from "@/onboarding/provider";
+import { PERF } from "@/perf";
+import { PerfOverlay } from "@/perf/overlay";
 import { colors, fonts } from "@/theme";
 
 void SplashScreen.preventAutoHideAsync();
@@ -67,6 +70,7 @@ function Routes() {
     <View style={styles.root}>
       {phase !== "splash" && !loading ? (
         <Stack
+          screenListeners={{ focus: holdForTransition }}
           screenOptions={{
             headerStyle: { backgroundColor: colors.background },
             headerTintColor: colors.foreground,
@@ -107,6 +111,7 @@ function Routes() {
         </Stack>
       ) : null}
       {phase !== "done" ? <Splash ready={!loading} wholeLoop={!booted} onLeave={leave} onDone={done} /> : null}
+      {PERF ? <PerfOverlay /> : null}
     </View>
   );
 }

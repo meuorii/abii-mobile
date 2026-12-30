@@ -9,6 +9,7 @@ import { colors, fonts, radius, sizes, spacing, type } from "@/theme";
 import { Arrive, type AuthMotion } from "./auth-motion";
 import { AuthSceneArt, type ReactionEvent } from "./auth-scene-art";
 import { PressableScale } from "./pressable-scale";
+import { holdForScroll } from "@/mascot/stage";
 
 /** Only open or closed: the sheet itself is moved by KeyboardAvoidingView. */
 function useKeyboardOpen() {
@@ -56,7 +57,7 @@ export function AuthScreen({ motion, scene, hidden, reaction, eyebrow, title, de
         </Arrive>
       </Animated.View>
       <Arrive motion={motion} order={1} kind="sheet" style={styles.sheet}>
-        <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]} keyboardShouldPersistTaps="handled">
+        <ScrollView onScroll={holdForScroll} scrollEventThrottle={100} contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + spacing.md }]} keyboardShouldPersistTaps="handled">
           <Arrive motion={motion} order={2} style={styles.heading}>
             <Text style={type.eyebrow}>{eyebrow}</Text>
             <Text style={styles.title} accessibilityRole="header">{title}</Text>
