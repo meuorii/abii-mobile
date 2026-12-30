@@ -1,6 +1,8 @@
 import { router } from "expo-router";
 import { useState } from "react";
-import { Image, StyleSheet, Text, View } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
+import { BadgeArt } from "@/badges/badge-art";
+import type { BadgeId, BadgeRarity } from "@/badges/types";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { Card } from "@/components/card";
 import { FormScreen } from "@/components/form-screen";
@@ -11,12 +13,11 @@ import { PressableScale } from "@/components/pressable-scale";
 import { ProgressBar } from "@/components/progress-bar";
 import { SegmentedTabs } from "@/components/segmented-tabs";
 import { SelectField } from "@/components/sheets";
-import { assetUrl } from "@/lib/api";
 import { badgeSummary, filterBadges, memberSince, type Status } from "@/profile/logic";
 import { useResource } from "@/subjects/data";
 import { colors, radius, shadows, spacing, type } from "@/theme";
 
-type Badge = { id: string; name: string; description: string; instructions: string; rarity: string; image: string; unlocked: boolean; unlockedAt: string | null };
+type Badge = { id: BadgeId; name: string; description: string; instructions: string; rarity: BadgeRarity; unlocked: boolean; unlockedAt: string | null };
 
 const capital = (word: string) => word.charAt(0).toUpperCase() + word.slice(1);
 
@@ -43,7 +44,7 @@ export default function BadgesScreen() {
                 <ProgressBar value={summary.percent} label="Badges earned" />
                 <View style={styles.rarities}>
                   {summary.rarities.map(([name, earned, total]) => (
-                    <View key={name} style={styles.rarity}><Text style={type.label}>{`${earned}/${total}`}</Text><Text style={type.helper}>{capital(name)}</Text></View>
+                    <View key={name} style={styles.rarity}><BadgeArt id={`medal-${name as BadgeRarity}`} size={56} visible={!open} /><Text style={type.label}>{`${earned}/${total}`}</Text><Text style={type.helper}>{capital(name)}</Text></View>
                   ))}
                 </View>
               </Card>
@@ -55,7 +56,7 @@ export default function BadgesScreen() {
               <View style={styles.grid}>
                 {shown.map((badge) => (
                   <PressableScale key={badge.id} style={styles.tile} onPress={() => setOpen(badge)} accessibilityRole="button" accessibilityLabel={`${badge.name}, ${badge.unlocked ? "Unlocked" : "Locked"}. View details`}>
-                    <Image source={{ uri: assetUrl(badge.image) }} style={styles.art} resizeMode="contain" />
+                    <BadgeArt id={badge.id} size={96} locked={!badge.unlocked} visible={!open} />
                     <Text style={[type.label, styles.center]}>{badge.name}</Text>
                     <Text style={[type.helper, styles.center]}>{`${capital(badge.rarity)} · ${badge.unlocked ? "Unlocked" : "Locked"}`}</Text>
                   </PressableScale>
@@ -70,7 +71,11 @@ export default function BadgesScreen() {
       <BottomSheet visible={Boolean(open)} title={open?.name ?? ""} onClose={() => setOpen(undefined)}>
         {open ? (
           <>
-            <Image source={{ uri: assetUrl(open.image) }} style={styles.large} resizeMode="contain" accessibilityLabel={`${open.name} badge`} />
+            <View style={styles.large}><BadgeArt id={open.id} size={160} locked={!open.unlocked} fps={24} label={`${open.name} badge`} /></View>
+            <View style={styles.sheetRarity}>
+              <BadgeArt id={`medal-${open.rarity}`} size={32} />
+              <Text style={type.label}>{capital(open.rarity)}</Text>
+            </View>
             <Text style={[type.body, styles.center]}>{open.description}</Text>
             <Text style={[type.muted, styles.center]}>{open.unlocked ? (open.unlockedAt ? `Earned ${memberSince(open.unlockedAt)}` : "Earned") : open.instructions}</Text>
           </>
@@ -85,7 +90,7 @@ const styles = StyleSheet.create({
   rarity: { flex: 1, alignItems: "center" },
   grid: { flexDirection: "row", flexWrap: "wrap", justifyContent: "space-between", rowGap: spacing.md },
   tile: { width: "48%", alignItems: "center", gap: spacing.xs, padding: spacing.md, borderRadius: radius.card, backgroundColor: colors.surface, ...shadows.card },
-  art: { width: 96, height: 96 },
-  large: { width: 160, height: 160, alignSelf: "center" },
+  large: { alignSelf: "center" },
+  sheetRarity: { flexDirection: "row", alignSelf: "center", alignItems: "center", gap: spacing.xs },
   center: { textAlign: "center" },
 });
