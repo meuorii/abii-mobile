@@ -6,7 +6,8 @@ import { Card, SelectCard } from "@/components/card";
 import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
 import type { IconName } from "@/components/icon";
-import { Loaded } from "@/components/loaded";
+import { isPending, Loaded } from "@/components/loaded";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { SelectField } from "@/components/sheets";
 import { EmptyState } from "@/components/states";
 import { Button, Notice } from "@/components/ui";
@@ -28,6 +29,8 @@ const MODES: { value: Mode; description: string; icon: IconName }[] = [
 
 export default function ReviewSetup() {
   const setup = useResource<Setup>("/api/mobile/review/setup");
+  if (isPending([setup])) return <PageSkeleton variant="setup" back />;
+
   return (
     <FormScreen hero={<Hero eyebrow="Ready?" title="Let’s review!" description="Choose your cards and review mode." mood="hero-review-setup" back={{ label: "Review", onPress: () => router.back() }} />}>
       <Loaded resources={[setup]}>

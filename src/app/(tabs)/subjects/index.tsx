@@ -4,7 +4,8 @@ import { useSession } from "@/auth/session";
 import { SearchToolbar } from "@/components/form";
 import { Hero } from "@/components/hero";
 import { FolderCard } from "@/components/library-cards";
-import { Loaded } from "@/components/loaded";
+import { isPending, Loaded } from "@/components/loaded";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { SegmentedTabs } from "@/components/segmented-tabs";
 import { ConfirmSheet, ListSheet, NameSheet } from "@/components/sheets";
 import { EmptyState } from "@/components/states";
@@ -28,6 +29,8 @@ export default function SubjectsTab() {
   const [open, setOpen] = useState<Open>();
   const close = () => setOpen(undefined);
   const reload = async () => { await Promise.all([folders.reload(), subjects.reload()]); };
+
+  if (isPending([folders, subjects])) return <PageSkeleton variant="subjects" />;
 
   return (
     <TabScreen hero={<Hero eyebrow="Your study library" title="Your subjects, your progress." description="Organize your subjects and topics." mood="hero-subjects" />}>

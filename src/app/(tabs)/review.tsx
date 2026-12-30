@@ -6,7 +6,8 @@ import { ActiveSessions, type ActiveSession } from "@/components/active-sessions
 import { Card } from "@/components/card";
 import { Hero } from "@/components/hero";
 import { Icon } from "@/components/icon";
-import { Loaded } from "@/components/loaded";
+import { isPending, Loaded } from "@/components/loaded";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { PressableScale } from "@/components/pressable-scale";
 import { SegmentedTabs } from "@/components/segmented-tabs";
 import { EmptyState } from "@/components/states";
@@ -36,6 +37,8 @@ export default function ReviewTab() {
   const [tab, setTab] = useState<Tab>("due");
   const name = state.status === "signedIn" ? state.user.name.split(" ")[0] : "";
   const sessions = active.data?.sessions ?? [];
+
+  if (isPending([practice, active])) return <PageSkeleton variant="review" />;
 
   return (
     <TabScreen hero={<Hero eyebrow={name ? `Keep going, ${name}!` : "Keep going!"} title="A little practice, a little progress." description="One review at a time." mood="hero-review" />}>

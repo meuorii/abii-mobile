@@ -1,31 +1,43 @@
 import { useFocusEffect } from "expo-router";
-import { useCallback, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useSession } from "@/auth/session";
 import { useToast } from "@/components/toast";
 import { ApiError } from "@/lib/api";
+import { cached, load } from "@/lib/cache";
 
 const asApiError = (error: unknown) => (error instanceof ApiError ? error : new ApiError("Something went wrong.", -1));
 
-/** Reads a path, and reads it again each time the screen comes back into view. Old data stays on screen. */
+/** Reads a path, and reads it again each time the screen comes back into view. Old or cached data stays on screen. */
 export function useResource<T>(path: string) {
   const { request } = useSession();
-  const [data, setData] = useState<T>();
+  const [fresh, setData] = useState<{ path: string; value: T }>();
   const [error, setError] = useState<ApiError>();
   const latest = useRef(0);
 
-  const reload = useCallback(async () => {
+  const read = useCallback(async (again: boolean) => {
     const turn = ++latest.current;
     try {
-      const next = await request<T>(path);
+      const next = await load(path, () => request<T>(path), again);
       if (turn !== latest.current) return;
-      setData(next);
+      setData({ path, value: next });
       setError(undefined);
     } catch (cause) {
       if (turn === latest.current) setError(asApiError(cause));
     }
   }, [path, request]);
 
-  useFocusEffect(useCallback(() => { void reload(); }, [reload]));
+  const reload = useCallback(() => read(true), [read]);
+
+  // On mount too: the first screen after the splash can miss its first focus event, and would
+  // then wait until the learner left and came back. Both calls share one request.
+  useEffect(() => {
+    // State is only set after the reply arrives.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    void read(false);
+  }, [read]);
+  useFocusEffect(useCallback(() => { void read(false); }, [read]));
+  // This path's own reply, else what another screen already read, else the previous path's.
+  const data = fresh?.path === path ? fresh.value : (cached<T>(path) ?? fresh?.value);
   return { data, error, reload };
 }
 

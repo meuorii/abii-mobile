@@ -4,7 +4,9 @@ import { useSession } from "@/auth/session";
 import { ActiveSessions, type ActiveSession } from "@/components/active-sessions";
 import { Card } from "@/components/card";
 import { Hero } from "@/components/hero";
-import { Loaded } from "@/components/loaded";
+import { LinkRow } from "@/components/link-row";
+import { isPending, Loaded } from "@/components/loaded";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { StudyCalendar } from "@/components/study-calendar";
 import { TabScreen } from "@/components/tab-screen";
 import { Button } from "@/components/ui";
@@ -19,7 +21,11 @@ export default function HomeTab() {
   const name = state.status === "signedIn" ? state.user.name.split(" ")[0] : "";
   const home = useResource<Home>("/api/mobile/home");
   const active = useResource<{ sessions: ActiveSession[] }>("/api/quiz/active");
+  // Read here too, so the whole page arrives together. The calendar shares the reply.
+  const calendar = useResource("/api/dashboard/study-calendar");
   const hello = greeting(new Date().getHours());
+
+  if (isPending([home, active, calendar])) return <PageSkeleton variant="home" />;
 
   return (
     <TabScreen hero={<Hero eyebrow={name ? `${hello}, ${name}!` : `${hello}!`} title="What should you study today?" description="Review the cards due today." mood="hero-dashboard" />}>
@@ -78,6 +84,10 @@ export default function HomeTab() {
           );
         }}
       </Loaded>
+      <View style={styles.row}>
+        <View style={styles.stat}><LinkRow icon="chart" title="Progress" onPress={() => router.push("/progress")} /></View>
+        <View style={styles.stat}><LinkRow icon="award" title="Badges" onPress={() => router.push("/badges")} /></View>
+      </View>
       <StudyCalendar />
     </TabScreen>
   );

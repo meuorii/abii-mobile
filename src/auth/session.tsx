@@ -1,6 +1,7 @@
 import * as SecureStore from "expo-secure-store";
 import { createContext, use, useCallback, useEffect, useState, type ReactNode } from "react";
 import { api, ApiError, type RequestOptions } from "@/lib/api";
+import { clearCache } from "@/lib/cache";
 
 const TOKEN_KEY = "abii.session";
 export type User = { name: string; email: string };
@@ -16,6 +17,9 @@ type Session = {
   /** Stores a token the server just issued, for example after verifying an email. */
   accept: (token: string, user: User) => Promise<void>;
   signOut: () => Promise<void>;
+  /** Drops the local token when the server already ended the session. */
+  forget: () => Promise<void>;
+  rename: (name: string) => void;
   /** A signed-in request. A rejected token ends the session. */
   request: <T>(path: string, options?: Omit<RequestOptions, "token">) => Promise<T>;
   restore: () => Promise<void>;
@@ -35,6 +39,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         await SecureStore.deleteItemAsync(TOKEN_KEY);
+        clearCache();
         return setState({ status: "signedOut" });
       }
       // Keep the token: a network problem is not a sign-out.
@@ -54,6 +59,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [load]);
 
   const accept = useCallback(async (token: string, user: User) => {
+    clearCache();
     await SecureStore.setItemAsync(TOKEN_KEY, token);
     setState({ status: "signedIn", user });
   }, []);
@@ -68,7 +74,18 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     // Throws when the server can't confirm, so the person knows to retry.
     if (token) await api("/api/auth/mobile/logout", { method: "POST", token });
     await SecureStore.deleteItemAsync(TOKEN_KEY);
+    clearCache();
     setState({ status: "signedOut" });
+  }, []);
+
+  const forget = useCallback(async () => {
+    await SecureStore.deleteItemAsync(TOKEN_KEY);
+    clearCache();
+    setState({ status: "signedOut" });
+  }, []);
+
+  const rename = useCallback((name: string) => {
+    setState((current) => (current.status === "signedIn" ? { ...current, user: { ...current.user, name } } : current));
   }, []);
 
   const request = useCallback(async <T,>(path: string, options?: Omit<RequestOptions, "token">) => {
@@ -78,13 +95,14 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         await SecureStore.deleteItemAsync(TOKEN_KEY);
+        clearCache();
         setState({ status: "signedOut" });
       }
       throw error;
     }
   }, []);
 
-  return <SessionContext value={{ state, signIn, accept, signOut, request, restore }}>{children}</SessionContext>;
+  return <SessionContext value={{ state, signIn, accept, signOut, forget, rename, request, restore }}>{children}</SessionContext>;
 }
 
 export function useSession() {

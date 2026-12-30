@@ -6,7 +6,8 @@ import { SelectCard } from "@/components/card";
 import { Field } from "@/components/form";
 import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
-import { Loaded } from "@/components/loaded";
+import { isPending, Loaded } from "@/components/loaded";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { SelectField } from "@/components/sheets";
 import { EmptyState } from "@/components/states";
 import { Button, Notice } from "@/components/ui";
@@ -35,6 +36,8 @@ export default function FlashcardEditor() {
   }, [cardId, subjectId, request, attempt]);
 
   const resources = [topics, ...(cardId ? [{ data: card, error: loadError, reload: () => setAttempt((value) => value + 1) }] : [])];
+
+  if (isPending([...resources])) return <PageSkeleton variant="form" back />;
 
   return (
     <FormScreen hero={<Hero eyebrow={cardId ? "Edit flashcard" : "New flashcard"} title="Make it stick." description="Turn what you learn into something you remember." back={{ label: "Back", onPress: () => router.back() }} />}>

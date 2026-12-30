@@ -5,7 +5,8 @@ import { CardList } from "@/components/card-list";
 import { SearchToolbar } from "@/components/form";
 import { Hero } from "@/components/hero";
 import { TopicCard } from "@/components/library-cards";
-import { Loaded } from "@/components/loaded";
+import { isPending, Loaded } from "@/components/loaded";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { SegmentedTabs } from "@/components/segmented-tabs";
 import { ConfirmSheet, ListSheet, NameSheet } from "@/components/sheets";
 import { EmptyState } from "@/components/states";
@@ -33,6 +34,8 @@ export default function SubjectScreen() {
 
   const subject = subjects.data?.subjects.find((item) => item.id === subjectId);
   const summary = topics.data && cards.data ? `${topics.data.topics.length} topics · ${cards.data.cards.length} flashcards` : undefined;
+
+  if (isPending([subjects, topics, cards])) return <PageSkeleton variant="detail" back />;
 
   return (
     <TabScreen hero={<Hero title={subject?.name ?? "Subject"} description={summary} mood="hero-subjects" back={{ label: "My Subjects", onPress: () => router.back() }} />}>

@@ -1,12 +1,7 @@
-import { StyleSheet, Text, View } from "react-native";
-import { colors, radius, spacing, type } from "@/theme";
+import { StyleSheet, Text } from "react-native";
+import { type } from "@/theme";
 import { Card } from "./card";
 import { Button } from "./ui";
-
-/** A plain placeholder block. Never put the mascot in a skeleton. */
-export function Skeleton({ height, width = "100%" }: { height: number; width?: number | `${number}%` }) {
-  return <View style={[styles.skeleton, { height, width }]} accessibilityLabel="Loading" />;
-}
 
 type StateProps = { title: string; message: string; action?: { label: string; onPress: () => void } };
 
@@ -29,6 +24,5 @@ export function OfflineState({ message = "Check your connection, then try again.
 }
 
 const styles = StyleSheet.create({
-  skeleton: { backgroundColor: colors.border, opacity: 0.55, borderRadius: radius.select, marginBottom: spacing.xs },
   center: { textAlign: "center" },
 });

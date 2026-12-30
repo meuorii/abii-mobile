@@ -3,10 +3,14 @@ import Animated from "react-native-reanimated";
 import type { ApiError } from "@/lib/api";
 import { listFadeIn } from "@/motion";
 import { spacing } from "@/theme";
-import { ErrorState, OfflineState, Skeleton } from "./states";
+import { Skeleton } from "./skeleton";
+import { ErrorState, OfflineState } from "./states";
 import { Notice } from "./ui";
 
 type Resource = { data?: unknown; error?: ApiError; reload: () => void };
+
+/** True until every first reply is in, unless one failed: then the page shows the error. */
+export const isPending = (resources: Resource[]) => resources.some((resource) => resource.data === undefined) && !resources.some((resource) => resource.error);
 
 /** Loading, offline and error states for a screen, then its content. */
 export function Loaded({ resources, children }: { resources: Resource[]; children: () => ReactNode }) {

@@ -1,5 +1,8 @@
 const baseUrl = process.env.EXPO_PUBLIC_API_URL?.replace(/\/+$/, "");
 
+/** Files the web serves, such as badge art. Hosted photos are already absolute. */
+export const assetUrl = (path: string) => (/^https?:\/\//.test(path) ? path : `${baseUrl ?? ""}${path}`);
+
 export class ApiError extends Error {
   constructor(message: string, readonly status: number, readonly data?: unknown) {
     super(message);

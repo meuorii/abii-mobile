@@ -3,7 +3,8 @@ import { useState } from "react";
 import { CardList } from "@/components/card-list";
 import { SearchToolbar } from "@/components/form";
 import { Hero } from "@/components/hero";
-import { Loaded } from "@/components/loaded";
+import { isPending, Loaded } from "@/components/loaded";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { EmptyState } from "@/components/states";
 import { TabScreen } from "@/components/tab-screen";
 import { IconButton } from "@/components/ui";
@@ -21,6 +22,8 @@ export default function TopicScreen() {
   const add = () => router.push({ pathname: "/flashcard-editor", params: { subjectId, topicId } });
   const paste = () => router.push({ pathname: "/paste", params: { subjectId, topicId } });
   const reload = async () => { await Promise.all([topics.reload(), cards.reload()]); };
+
+  if (isPending([topics, cards])) return <PageSkeleton variant="list" back />;
 
   return (
     <TabScreen hero={<Hero title={topic?.name ?? "Topic"} description={cards.data ? `${inside.length} ${inside.length === 1 ? "flashcard" : "flashcards"}` : undefined} mood="hero-review" back={{ label: "Topics", onPress: () => router.back() }} />}>

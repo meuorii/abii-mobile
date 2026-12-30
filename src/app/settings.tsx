@@ -1,0 +1,102 @@
+import { router } from "expo-router";
+import { useState } from "react";
+import { StyleSheet, Text, View } from "react-native";
+import { useSession } from "@/auth/session";
+import { BottomSheet } from "@/components/bottom-sheet";
+import { Card, SelectCard } from "@/components/card";
+import { Field } from "@/components/form";
+import { FormScreen } from "@/components/form-screen";
+import { Hero } from "@/components/hero";
+import { LinkRow } from "@/components/link-row";
+import { isPending, Loaded } from "@/components/loaded";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { ConfirmSheet, SelectField } from "@/components/sheets";
+import { Button, Notice } from "@/components/ui";
+import { searchTimezones, validTarget } from "@/profile/logic";
+import { fallbackTimezones } from "@/profile/timezones";
+import { useResource, useSubmit } from "@/subjects/data";
+import { spacing, type } from "@/theme";
+
+type Settings = { targetSubjects?: number; defaultLandingPage?: string; subjectLayout?: "grid" | "list"; studyTimezone?: string };
+const LANDING = [["/dashboard", "Dashboard"], ["/subjects", "My Subjects"], ["/review", "Review"], ["/progress", "Progress"]].map(([value, label]) => ({ value: value!, label: label! }));
+const ZONES = ["UTC", ...fallbackTimezones];
+
+export default function SettingsScreen() {
+  const profile = useResource<{ settings: Settings }>("/api/mobile/profile");
+
+  if (isPending([profile])) return <PageSkeleton variant="form" back />;
+
+  return (
+    <FormScreen hero={<Hero eyebrow="Your preferences" title="Make Abii feel like yours." description="Personalize your study experience." mood="hero-settings" back={{ label: "Profile", onPress: () => router.back() }} />}>
+      <Loaded resources={[profile]}>
+        {() => <Preferences saved={profile.data!.settings} onSaved={profile.reload} />}
+      </Loaded>
+    </FormScreen>
+  );
+}
+
+function Preferences({ saved, onSaved }: { saved: Settings; onSaved: () => Promise<void> }) {
+  const { request } = useSession();
+  const submit = useSubmit();
+  const initial = { target: String(saved.targetSubjects ?? 5), landing: saved.defaultLandingPage ?? "/dashboard", timezone: saved.studyTimezone ?? "Asia/Manila" };
+  const [draft, setDraft] = useState(initial);
+  const [picking, setPicking] = useState(false);
+  const [query, setQuery] = useState("");
+  const [removal, setRemoval] = useState<"history" | "materials">();
+  const set = (key: keyof typeof initial) => (value: string) => setDraft((current) => ({ ...current, [key]: value }));
+  const dirty = draft.target !== initial.target || draft.landing !== initial.landing || draft.timezone !== initial.timezone;
+  const matches = searchTimezones(ZONES, query);
+  const closePicker = () => { setPicking(false); setQuery(""); };
+
+  const save = () => submit.run(async () => {
+    await request("/api/settings", {
+      method: "PATCH",
+      body: { targetSubjects: Number(draft.target), defaultLandingPage: draft.landing, subjectLayout: saved.subjectLayout ?? "grid", studyTimezone: draft.timezone },
+    });
+    await onSaved();
+  }, "Study preferences saved.");
+
+  return (
+    <>
+      <Card>
+        <Text style={type.section}>Study Preferences</Text>
+        <Field label="Target number of subjects" value={draft.target} onChangeText={set("target")} keyboardType="number-pad" maxLength={3}
+          error={validTarget(draft.target) ? undefined : "Enter a whole number from 1 to 100."} />
+        <SelectField label="Default landing page" value={draft.landing} placeholder="Dashboard" options={LANDING} onChange={set("landing")} />
+        <Text style={type.helper}>Used when you sign in on the web.</Text>
+        <LinkRow title="Study timezone" description={draft.timezone} onPress={() => setPicking(true)} />
+        {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
+        <Button label="Save Preferences" busy={submit.busy} disabled={!dirty || !validTarget(draft.target)} onPress={() => void save()} />
+      </Card>
+
+      <View style={styles.section}>
+        <Text style={type.section}>Danger Zone</Text>
+        <Text style={type.muted}>These actions remove saved study information and cannot be undone.</Text>
+        <LinkRow icon="trash" title="Clear Study History" description="Removes review records and completed quizzes. Your materials and badges remain." onPress={() => setRemoval("history")} />
+        <LinkRow icon="trash" title="Delete Study Materials" description="Removes subjects, folders, topics and flashcards. Your account and badges remain." onPress={() => setRemoval("materials")} />
+      </View>
+
+      <BottomSheet visible={picking} title="Study timezone" onClose={closePicker}>
+        <Field label="Search city or region" value={query} onChangeText={setQuery} autoCorrect={false} />
+        {matches.slice(0, 30).map((zone) => (
+          <SelectCard key={zone} title={zone.replaceAll("_", " ")} selected={zone === draft.timezone} onPress={() => { set("timezone")(zone); closePicker(); }} />
+        ))}
+        {matches.length > 30 ? <Text style={type.helper}>Type to narrow the list.</Text> : null}
+        {matches.length === 0 ? <Text style={type.muted}>No matching time zone.</Text> : null}
+      </BottomSheet>
+
+      {removal ? (
+        <ConfirmSheet
+          title={removal === "history" ? "Clear Study History?" : "Delete Study Materials?"}
+          message={removal === "history" ? "Review records, completed quizzes and supporting activity are removed. Your study materials and earned badges remain." : "Subjects, folders, topics, flashcards, quiz sessions and review records are removed. Your account, preferences and earned badges remain."}
+          confirm={removal === "history" ? "Clear History" : "Delete Materials"}
+          success={removal === "history" ? "Study history cleared." : "Study materials deleted."}
+          onClose={() => setRemoval(undefined)}
+          onConfirm={async () => { await request(`/api/data/${removal}`, { method: "DELETE", timeout: 30000 }); }}
+        />
+      ) : null}
+    </>
+  );
+}
+
+const styles = StyleSheet.create({ section: { gap: spacing.md } });

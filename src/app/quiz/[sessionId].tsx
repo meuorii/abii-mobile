@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useSession } from "@/auth/session";
 import { BottomSheet } from "@/components/bottom-sheet";
 import { Loaded } from "@/components/loaded";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { PressableScale } from "@/components/pressable-scale";
 import { Icon, type IconName } from "@/components/icon";
 import { QuestionCard } from "@/components/question-card";
@@ -42,6 +43,7 @@ function Quiz({ sessionId }: { sessionId: string }) {
     return () => { current = false; };
   }, [sessionId, request, attempt]);
 
+  if (!session && !error) return <PageSkeleton variant="quiz" />;
   if (!session) {
     return (
       <View style={[styles.screen, styles.content, { paddingTop: insets.top + spacing.xl }]}>

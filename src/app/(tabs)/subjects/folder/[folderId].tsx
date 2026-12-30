@@ -3,7 +3,8 @@ import { useState } from "react";
 import { useSession } from "@/auth/session";
 import { SearchToolbar } from "@/components/form";
 import { Hero } from "@/components/hero";
-import { Loaded } from "@/components/loaded";
+import { isPending, Loaded } from "@/components/loaded";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { NameSheet } from "@/components/sheets";
 import { EmptyState } from "@/components/states";
 import { SubjectList } from "@/components/subject-list";
@@ -24,6 +25,8 @@ export default function FolderScreen() {
 
   const folder = folders.data?.folders.find((item) => item.id === folderId);
   const inside = (subjects.data?.subjects ?? []).filter((subject) => subject.subjectFolderId === folderId);
+
+  if (isPending([folders, subjects])) return <PageSkeleton variant="list" back />;
 
   return (
     <TabScreen hero={<Hero eyebrow="Folder" title={folder?.name ?? "Folder"} description={subjects.data ? `${inside.length} ${inside.length === 1 ? "subject" : "subjects"}` : undefined} mood="hero-subjects" back={{ label: "Folders", onPress: () => router.back() }} />}>

@@ -51,7 +51,10 @@ function ToastCard({ toast, onClose }: { toast: ToastData; onClose: () => void }
   }, [look.ms, onClose]);
   return (
     <Animated.View entering={enter} exiting={exit} style={[styles.toast, { backgroundColor: look.background, bottom: insets.bottom + 96 }]} accessibilityLiveRegion="polite">
-      <AbiiMascot mood={`toast-${toast.tone}`} size={64} viewBox={CROP.feedback} settle />
+      {/* The card cuts Abii at three-quarter body, so it never floats. */}
+      <View style={styles.abii}>
+        <View style={styles.mascot}><AbiiMascot mood={`toast-${toast.tone}`} size={80} viewBox={CROP.feedback} settle /></View>
+      </View>
       <View style={styles.text}>
         <Text style={[type.label, { color: look.text }]}>{look.label}</Text>
         <Text style={[type.body, { color: look.text }]}>{toast.message}</Text>
@@ -67,8 +70,10 @@ function ToastCard({ toast, onClose }: { toast: ToastData; onClose: () => void }
 }
 
 const styles = StyleSheet.create({
-  toast: { position: "absolute", left: spacing.lg, right: spacing.lg, borderRadius: radius.select, overflow: "hidden", flexDirection: "row", alignItems: "center", gap: spacing.md, paddingLeft: spacing.sm, paddingRight: spacing.xs, paddingVertical: spacing.md, boxShadow: "0 8px 24px rgba(48,38,43,0.07)" },
-  text: { flex: 1 },
+  toast: { position: "absolute", left: spacing.lg, right: spacing.lg, borderRadius: radius.select, overflow: "hidden", flexDirection: "row", alignItems: "center", gap: spacing.sm, minHeight: 80, paddingRight: spacing.xs, boxShadow: "0 8px 24px rgba(48,38,43,0.07)" },
+  abii: { width: 76, alignSelf: "stretch", justifyContent: "flex-end", overflow: "hidden" },
+  mascot: { marginBottom: -8, marginLeft: -2 },
+  text: { flex: 1, paddingVertical: spacing.md },
   dismiss: { width: 48, height: 48, alignItems: "center", justifyContent: "center", borderRadius: radius.pill },
   progress: { position: "absolute", left: 0, bottom: 0, height: 3, opacity: 0.35 },
 });
