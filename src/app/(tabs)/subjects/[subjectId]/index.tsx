@@ -38,6 +38,7 @@ export default function SubjectScreen() {
     <TabScreen hero={<Hero title={subject?.name ?? "Subject"} description={summary} mood="hero-subjects" back={{ label: "My Subjects", onPress: () => router.back() }} />}>
       <SegmentedTabs options={[{ value: "topics", label: "Topics" }, { value: "cards", label: "All Flashcards" }]} value={tab} onChange={(next: Tab) => { setTab(next); setQuery(""); }} />
       <SearchToolbar placeholder={tab === "topics" ? "Search topics" : "Search cards"} value={query} onChangeText={setQuery}>
+        <IconButton icon="play" label="Study this subject" onPress={() => router.push({ pathname: "/review-setup", params: { subjectId } })} />
         {tab === "topics" ? <IconButton icon="plus" label="New topic" variant="primary" onPress={() => setCreating(true)} /> : null}
       </SearchToolbar>
       <Loaded resources={[topics, cards]}>

@@ -27,6 +27,7 @@ export default function TopicScreen() {
       <SearchToolbar placeholder="Search cards" value={query} onChangeText={setQuery}>
         <IconButton icon="plus" label="New flashcard" variant="primary" onPress={add} />
         <IconButton icon="clipboard" label="Paste and import" onPress={paste} />
+        <IconButton icon="play" label="Study this topic" onPress={() => router.push({ pathname: "/review-setup", params: { subjectId, topicId } })} />
       </SearchToolbar>
       <Loaded resources={[topics, cards]}>
         {() => {

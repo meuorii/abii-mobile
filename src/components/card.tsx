@@ -11,9 +11,9 @@ export function Card({ children }: { children: ReactNode }) {
 }
 
 /** A choice shown as a card. Used instead of radio buttons. */
-export function SelectCard({ title, description, icon, selected, onPress, multiple = false }: { multiple?: boolean; title: string; description?: string; icon?: IconName; selected: boolean; onPress: () => void }) {
+export function SelectCard({ title, description, icon, selected, onPress, multiple = false, disabled = false }: { disabled?: boolean; multiple?: boolean; title: string; description?: string; icon?: IconName; selected: boolean; onPress: () => void }) {
   return (
-    <PressableScale accessibilityRole={multiple ? "checkbox" : "radio"} accessibilityState={{ checked: selected }} onPress={onPress} style={styles.selectOuter}>
+    <PressableScale accessibilityRole={multiple ? "checkbox" : "radio"} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={onPress} style={[styles.selectOuter, disabled && { opacity: 0.5 }]}>
       <Animated.View
         style={[
           styles.select,

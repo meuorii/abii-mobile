@@ -92,12 +92,12 @@ export function NameSheet({ title, label, initial = "", confirm, success, folder
   );
 }
 
-export function ConfirmSheet({ title, message, confirm, success, onConfirm, onClose }: { title: string; message: string; confirm: string; success: string; onConfirm: () => Promise<void>; onClose: () => void }) {
+export function ConfirmSheet({ title, message, confirm, success, onConfirm, onClose, haptic = true }: { haptic?: boolean; title: string; message: string; confirm: string; success: string; onConfirm: () => Promise<void>; onClose: () => void }) {
   const submit = useSubmit();
   async function remove() {
     if (await submit.run(onConfirm, success)) {
       // Never the only feedback: the toast says it too.
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+      if (haptic) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       onClose();
     }
   }

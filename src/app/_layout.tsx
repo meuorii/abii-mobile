@@ -65,6 +65,8 @@ function Routes() {
             <Stack.Screen name="(tabs)" options={{ headerShown: false, animation: "fade" }} />
             <Stack.Screen name="flashcard-editor" options={{ headerShown: false }} />
             <Stack.Screen name="paste" options={{ headerShown: false }} />
+            <Stack.Screen name="review-setup" options={{ headerShown: false }} />
+            <Stack.Screen name="quiz/[sessionId]" options={{ headerShown: false, gestureEnabled: false }} />
           </Stack.Protected>
           <Stack.Protected guard={state.status === "signedOut"}>
             <Stack.Screen name="welcome" options={{ headerShown: false }} />
