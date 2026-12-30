@@ -6,16 +6,23 @@ import { Icon } from "./icon";
 type FieldProps = TextInputProps & {
   label: string;
   error?: string;
+  /** Small text at the right of the label, such as a counter. */
+  note?: string;
+  help?: string;
   ref?: Ref<ComponentRef<typeof TextInput>>;
   /** Makes this a password field. The screen owns the state so Abii can react to it. */
   reveal?: { shown: boolean; toggle: () => void };
 };
 
-export function Field({ label, error, reveal, ...input }: FieldProps) {
+export function Field({ label, error, note, help, reveal, ...input }: FieldProps) {
   const [focused, setFocused] = useState(false);
   return (
     <View style={styles.field}>
-      <Text style={type.label}>{label}</Text>
+      <View style={styles.labelRow}>
+        <Text style={[type.label, styles.labelText]}>{label}</Text>
+        {note ? <Text style={type.helper}>{note}</Text> : null}
+      </View>
+      {help ? <Text style={type.helper}>{help}</Text> : null}
       <View>
         <TextInput
           accessibilityLabel={label}
@@ -52,6 +59,8 @@ export function SearchToolbar({ placeholder, value, onChangeText, children }: { 
 
 const styles = StyleSheet.create({
   field: { gap: spacing.sm },
+  labelRow: { flexDirection: "row", alignItems: "baseline", gap: spacing.sm },
+  labelText: { flex: 1 },
   input: { minHeight: sizes.control, borderWidth: 1, borderColor: colors.border, borderRadius: radius.control, backgroundColor: colors.surface, paddingHorizontal: spacing.lg, fontFamily: fonts.regular, fontSize: 14, color: colors.foreground },
   multiline: { minHeight: 104, maxHeight: 240, paddingVertical: spacing.md, textAlignVertical: "top" },
   focused: { borderColor: colors.primaryHover, boxShadow: "0 0 0 3px rgba(248,118,156,0.25)" },

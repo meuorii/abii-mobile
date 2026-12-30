@@ -6,14 +6,17 @@ import { SelectCard } from "@/components/card";
 import { Field } from "@/components/form";
 import { FormScreen } from "@/components/form-screen";
 import { Hero } from "@/components/hero";
-import { Button, Notice } from "@/components/ui";
+import { DEFAULT_PROMPT, ImportHelpSheet, PromptSheet } from "@/components/import-sheets";
+import { ReviewCard } from "@/components/review-card";
+import { Button, IconButton, Notice } from "@/components/ui";
 import { colors, radius, spacing, type } from "@/theme";
 import { useSubmit } from "@/subjects/data";
 import { choosable, saveCards, uuid } from "@/subjects/logic";
 import type { Review } from "@/subjects/types";
+import { PASTE_CARD_LIMIT } from "@/web/config";
 
 const FORMATS = [
-  { value: "structured", title: "Strict", description: "Labelled records from the AI prompt" },
+  { value: "structured", title: "Strict Structured", description: "One line per card, from the AI prompt" },
   { value: "enhanced", title: "Enhanced TSV", description: "Question, answer, hint, explanation" },
   { value: "auto", title: "Classic", description: "Question and answer on each line" },
 ] as const;
@@ -23,7 +26,9 @@ export default function PasteImport() {
   const { request } = useSession();
   const submit = useSubmit();
   const [text, setText] = useState("");
-  const [format, setFormat] = useState<string>("auto");
+  const [format, setFormat] = useState<string>("structured");
+  const [prompt, setPrompt] = useState(DEFAULT_PROMPT);
+  const [sheet, setSheet] = useState<"prompt" | "help">();
   const [review, setReview] = useState<Review>();
   const [selected, setSelected] = useState<string[]>([]);
   // The draft on the server, discarded if the screen is left before saving.
@@ -86,19 +91,12 @@ export default function PasteImport() {
           <Text style={type.section}>{`${selected.length} selected`}</Text>
           {review.duplicates ? <Text style={type.muted}>{`${review.duplicates} already in this topic were left out.`}</Text> : null}
           {review.skipped ? <Text style={type.muted}>{`${review.skipped} invalid entries were left out.`}</Text> : null}
-          {review.cards.map((card) => {
+          {review.cards.map((card, index) => {
             const usable = allowed.includes(card.id);
             const chosen = selected.includes(card.id);
-            const note = card.supportIssue ? `Can't be saved: ${card.supportIssue.error} Fix it in your text.` : card.duplicate === "potential" ? "Looks like a card you already have." : "";
             return (
-              <SelectCard
-                multiple
-                key={card.id}
-                title={card.question}
-                description={note ? `${card.answer}\n${note}` : card.answer}
-                selected={chosen}
-                onPress={() => usable && setSelected(chosen ? selected.filter((id) => id !== card.id) : [...selected, card.id])}
-              />
+              <ReviewCard key={card.id} card={card} number={index + 1} usable={usable} selected={chosen}
+                onToggle={() => setSelected((ids) => (ids.includes(card.id) ? ids.filter((id) => id !== card.id) : [...ids, card.id]))} />
             );
           })}
           {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
@@ -106,7 +104,11 @@ export default function PasteImport() {
         </>
       ) : (
         <>
-          <Field label="Paste questions and answers from your notes" value={text} onChangeText={(value) => { setText(value); submit.reset(); }} multiline autoCapitalize="none" autoCorrect={false} placeholder="Paste your flashcards here…" />
+          <View style={styles.tools}>
+            <View style={styles.grow}><Button label="Copy AI Prompt" icon="copy" variant="secondary" onPress={() => setSheet("prompt")} /></View>
+            <IconButton icon="help" label="How to import flashcards" onPress={() => setSheet("help")} />
+          </View>
+          <Field note={`Up to ${PASTE_CARD_LIMIT} cards`} label="Paste questions and answers" value={text} onChangeText={(value) => { setText(value); submit.reset(); }} multiline autoCapitalize="none" autoCorrect={false} placeholder="Paste your flashcards here…" />
           {text ? <Button label="Clear" variant="ghost" onPress={() => { setText(""); submit.reset(); }} /> : null}
           <View style={styles.group}>
             <Text style={type.label}>Format</Text>
@@ -115,6 +117,9 @@ export default function PasteImport() {
           {submit.error ? <Notice tone="error">{submit.error}</Notice> : null}
           {submit.error?.includes("explicitly exclude") ? <Button label="Skip invalid entries and continue" variant="secondary" busy={submit.busy} onPress={() => preview(true)} /> : null}
           <Button label="Review Flashcards" busy={submit.busy} disabled={!text.trim()} onPress={() => preview(false)} />
+          <PromptSheet visible={sheet === "prompt"} value={prompt} change={setPrompt} switches={format !== "structured" && Boolean(text.trim())}
+            onCopied={() => { setFormat("structured"); submit.reset(); }} onClose={() => setSheet(undefined)} />
+          <ImportHelpSheet visible={sheet === "help"} onClose={() => setSheet(undefined)} />
         </>
       )}
     </FormScreen>
@@ -127,4 +132,6 @@ const styles = StyleSheet.create({
   bar: { height: 4, borderRadius: radius.pill, backgroundColor: colors.secondarySurface },
   barOn: { backgroundColor: colors.primary },
   group: { gap: spacing.sm },
+  tools: { flexDirection: "row", alignItems: "center", gap: spacing.sm },
+  grow: { flex: 1 },
 });

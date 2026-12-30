@@ -13,35 +13,6 @@ export function enumerationText(answer: string) {
   return lines(answer, SEPARATORS).join("\n");
 }
 
-export type CardDraft = { type: CardType; question: string; answer: string; hint: string; explanation: string; topicId: string };
-export type StoredCard = { flashcardType: CardType; answer: string; choiceMode?: string; supportedReviewTypes?: string[] };
-
-export function cardPayload(draft: CardDraft, original?: StoredCard) {
-  const fail = (field: "topic" | "question" | "answer", error: string) => ({ field, error, payload: undefined });
-  if (!draft.topicId) return fail("topic", "Choose a topic for this flashcard.");
-  const question = draft.question.trim();
-  if (!question) return fail("question", "Enter a question.");
-  let answer = draft.answer.trim();
-  if (draft.type === "items") {
-    const items = lines(answer, /[\n\r]+/);
-    const unique = new Set(items.map((item) => item.toLowerCase()));
-    if (items.length < 2 || items.length > 10 || unique.size !== items.length || items.some((item) => /[,;]/.test(item))) {
-      return fail("answer", "Write 2 to 10 different answers, one per line, without commas or semicolons.");
-    }
-    answer = items.join("\n");
-    if (original?.flashcardType === "items" && enumerationText(original.answer) === answer) answer = original.answer;
-  } else if (!answer) return fail("answer", "Enter an answer.");
-  // Enumeration cards cannot keep custom choices or chosen review types.
-  const reset = draft.type === "items" && (original?.choiceMode !== undefined || original?.supportedReviewTypes !== undefined)
-    ? { choiceMode: "automatic", customDistractors: [] as string[], supportedReviewTypes: undefined }
-    : {};
-  return {
-    field: undefined,
-    error: undefined,
-    payload: { topicId: draft.topicId, flashcardType: draft.type, question, answer, hint: draft.hint.trim(), explanation: draft.explanation.trim(), ...reset },
-  };
-}
-
 type Reviewable = { id: string; duplicate?: "exact" | "potential" | null; supportIssue?: unknown };
 
 /** Same starting selection as the web review step. */

@@ -23,7 +23,7 @@ const BUTTON: Record<Variant, { background: string; pressed: string; text: strin
   danger: { background: colors.errorText, pressed: colors.foreground, text: colors.primaryForeground },
 };
 
-export function Button({ label, onPress, busy = false, disabled = false, variant = "primary" }: { label: string; onPress: () => void; busy?: boolean; disabled?: boolean; variant?: Variant }) {
+export function Button({ label, onPress, busy = false, disabled = false, variant = "primary", icon }: { icon?: IconName; label: string; onPress: () => void; busy?: boolean; disabled?: boolean; variant?: Variant }) {
   const look = BUTTON[variant];
   return (
     <PressableScale
@@ -34,7 +34,12 @@ export function Button({ label, onPress, busy = false, disabled = false, variant
       style={[styles.button, { backgroundColor: look.background }, variant === "outline" && shadows.card, (busy || disabled) && styles.disabled]}
       pressedStyle={{ backgroundColor: look.pressed }}
     >
-      {busy ? <ActivityIndicator color={look.text} /> : <Text style={[type.label, styles.buttonText, { color: look.text }]}>{label}</Text>}
+      {busy ? <ActivityIndicator color={look.text} /> : (
+        <View style={styles.buttonRow}>
+          {icon ? <Icon name={icon} size={18} color={look.text} /> : null}
+          <Text style={[type.label, styles.buttonText, { color: look.text }]}>{label}</Text>
+        </View>
+      )}
     </PressableScale>
   );
 }
@@ -75,7 +80,8 @@ const styles = StyleSheet.create({
   screen: { flex: 1, backgroundColor: colors.background },
   content: { padding: spacing.xl, gap: spacing.md },
   button: { minHeight: sizes.control, borderRadius: radius.control, alignItems: "center", justifyContent: "center", paddingHorizontal: spacing.lg },
-  buttonText: { fontSize: 16, textAlign: "center" },
+  buttonRow: { flexDirection: "row", alignItems: "center", justifyContent: "center", gap: spacing.sm },
+  buttonText: { flexShrink: 1,  fontSize: 16, textAlign: "center" },
   iconButton: { width: sizes.control, height: sizes.control, borderRadius: radius.pill, alignItems: "center", justifyContent: "center" },
   disabled: { opacity: 0.5 },
   notice: { borderRadius: radius.control, padding: spacing.md },

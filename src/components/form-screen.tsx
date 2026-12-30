@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ComponentRef, ReactNode, Ref } from "react";
 import { KeyboardAvoidingView, ScrollView, StyleSheet, View, type ScrollViewProps } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { holdForScroll } from "@/mascot/stage";
@@ -8,11 +8,11 @@ import { EntranceProvider, useEntrance } from "./entrance";
 type Props = { hero: ReactNode; children: ReactNode; refreshControl?: ScrollViewProps["refreshControl"] };
 
 /** A pushed screen with a hero and a form, without the tab bar. */
-export function FormScreen({ hero, children, refreshControl, onScroll, onContentSizeChange }: Props & { onScroll?: () => void; onContentSizeChange?: () => void }) {
+export function FormScreen({ hero, children, refreshControl, onScroll, onContentSizeChange, scrollRef }: Props & { onScroll?: () => void; onContentSizeChange?: () => void; scrollRef?: Ref<ComponentRef<typeof ScrollView>> }) {
   const insets = useSafeAreaInsets();
   return (
     <KeyboardAvoidingView style={styles.screen} behavior="padding">
-      <ScrollView contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}
+      <ScrollView ref={scrollRef} contentContainerStyle={{ paddingBottom: insets.bottom + spacing.xl }} keyboardShouldPersistTaps="handled" refreshControl={refreshControl}
         onScroll={() => { holdForScroll(); onScroll?.(); }} scrollEventThrottle={32} onContentSizeChange={onContentSizeChange}>
         {hero}
         <View style={styles.content}>{children}</View>

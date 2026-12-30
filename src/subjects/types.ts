@@ -1,3 +1,5 @@
+import type { ChoiceConfig } from "../web/flashcard-choices.ts";
+import type { ExplanationMode } from "../web/learning-support.ts";
 import type { CardType } from "./logic";
 
 export type Folder = { id: string; name: string; updatedAt: string; subjectCount: number };
@@ -12,11 +14,16 @@ export type Flashcard = {
   answer: string;
   hint: string;
   explanation: string;
-  choiceMode?: string;
-  supportedReviewTypes?: string[];
+  explanationMode?: ExplanationMode;
+  choiceMode?: ChoiceConfig["choiceMode"];
+  customDistractors?: string[];
+  supportedReviewTypes?: ChoiceConfig["supportedReviewTypes"];
 };
-export type DraftCard = {
+export type DraftCard = ChoiceConfig & {
   id: string;
+  hint?: string;
+  explanation?: string;
+  explanationMode?: ExplanationMode;
   question: string;
   answer: string;
   flashcardType: CardType;

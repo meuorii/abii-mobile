@@ -11,12 +11,13 @@ export function Card({ children }: { children: ReactNode }) {
 }
 
 /** A choice shown as a card. Used instead of radio buttons. */
-export function SelectCard({ title, description, icon, selected, onPress, multiple = false, disabled = false }: { disabled?: boolean; multiple?: boolean; title: string; description?: string; icon?: IconName; selected: boolean; onPress: () => void }) {
+export function SelectCard({ title, description, icon, selected, onPress, multiple = false, disabled = false, compact = false }: { compact?: boolean; disabled?: boolean; multiple?: boolean; title: string; description?: string; icon?: IconName; selected: boolean; onPress: () => void }) {
   return (
-    <PressableScale accessibilityRole={multiple ? "checkbox" : "radio"} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={onPress} style={[styles.selectOuter, disabled && { opacity: 0.5 }]}>
+    <PressableScale accessibilityRole={multiple ? "checkbox" : "radio"} accessibilityState={{ checked: selected, disabled }} disabled={disabled} onPress={onPress} style={[styles.selectOuter, compact && styles.fill, disabled && { opacity: 0.5 }]}>
       <Animated.View
         style={[
           styles.select,
+          compact && styles.compact,
           { backgroundColor: selected ? colors.secondarySurface : colors.surface, borderColor: selected ? colors.primary : "transparent" },
           { transitionProperty: ["backgroundColor", "borderColor"], transitionDuration: duration.selection, transitionTimingFunction: cssEaseOut },
         ]}
@@ -26,7 +27,7 @@ export function SelectCard({ title, description, icon, selected, onPress, multip
           <Text style={type.label}>{title}</Text>
           {description ? <Text style={type.helper}>{description}</Text> : null}
         </View>
-        {selected ? <Icon name="check" size={18} color={colors.primaryActive} /> : null}
+        {selected && !compact ? <Icon name="check" size={18} color={colors.primaryActive} /> : null}
       </Animated.View>
     </PressableScale>
   );
@@ -37,4 +38,6 @@ const styles = StyleSheet.create({
   selectOuter: { borderRadius: radius.select, ...shadows.card },
   select: { minHeight: 72, borderRadius: radius.select, borderWidth: 2, paddingHorizontal: spacing.lg, paddingVertical: spacing.md, flexDirection: "row", alignItems: "center", gap: spacing.md },
   selectText: { flex: 1, gap: 2 },
+  fill: { flex: 1 },
+  compact: { flexGrow: 1, alignItems: "flex-start", paddingHorizontal: spacing.md },
 });

@@ -69,11 +69,11 @@ function Content({ variant }: { variant: PageVariant }) {
     case "subjects":
       return <><Tabs /><Toolbar /><List count={3} height={188} gap={spacing.lg} /></>;
     case "list":
-      return <><Toolbar /><List count={5} height={80} /></>;
+      return <><Toolbar /><List count={5} height={92} /></>;
     case "cards":
-      return <><Toolbar buttons={3} /><List count={3} height={170} /></>;
+      return <><Toolbar buttons={3} /><List count={3} height={190} /></>;
     case "detail":
-      return <><Tabs /><Toolbar /><List count={3} height={200} /></>;
+      return <><Tabs /><Toolbar /><List count={4} height={94} gap={spacing.md + 9} /></>;
     case "review":
       return <><Box><Skeleton height={12} width={110} round={6} /><Heading width={220} /><Button /><Button /></Box><Heading width={200} /><Tabs /><Rows count={2} /></>;
     case "setup":
