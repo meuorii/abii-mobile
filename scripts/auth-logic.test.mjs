@@ -48,3 +48,11 @@ test("resend countdown never goes below zero", () => {
   assert.equal(logic.secondsLeft(60_000, 59_100), 1);
   assert.equal(logic.secondsLeft(60_000, 90_000), 0);
 });
+
+test("sign-up consent matches the web rules", () => {
+  const base = { ageGroup: "", acceptTerms: false, guardianConfirmed: false };
+  assert.deepEqual(Object.keys(logic.validateConsent(base)), ["ageGroup", "acceptTerms"]);
+  assert.deepEqual(Object.keys(logic.validateConsent({ ...base, ageGroup: "13-17", acceptTerms: true })), ["guardianConfirmed"]);
+  assert.deepEqual(logic.validateConsent({ ageGroup: "13-17", acceptTerms: true, guardianConfirmed: true }), {});
+  assert.deepEqual(logic.validateConsent({ ...base, ageGroup: "18+", acceptTerms: true }), {});
+});

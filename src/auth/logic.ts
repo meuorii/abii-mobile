@@ -1,5 +1,7 @@
 // Pure rules for the account screens. The server checks everything again.
-export type FieldErrors = Partial<Record<"name" | "email" | "password" | "confirm", string>>;
+export type FieldErrors = Partial<Record<"name" | "email" | "password" | "confirm" | "ageGroup" | "acceptTerms" | "guardianConfirmed", string>>;
+
+export type Consent = { ageGroup: "13-17" | "18+" | ""; acceptTerms: boolean; guardianConfirmed: boolean };
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const emailError = (value: string) => {
@@ -12,6 +14,15 @@ const compact = (errors: FieldErrors) => Object.fromEntries(Object.entries(error
 export function validateRegistration(name: string, email: string, password: string): FieldErrors {
   const length = name.trim().length;
   return compact({ name: length < 1 || length > 80 ? "Enter a name between 1 and 80 characters." : undefined, email: emailError(email), password: lengthError(password) });
+}
+
+/** Same rules and messages as the web server. */
+export function validateConsent({ ageGroup, acceptTerms, guardianConfirmed }: Consent): FieldErrors {
+  return compact({
+    ageGroup: ageGroup ? undefined : "Choose your age group.",
+    acceptTerms: acceptTerms ? undefined : "Please agree to the Terms and Privacy Policy.",
+    guardianConfirmed: ageGroup === "13-17" && !guardianConfirmed ? "Please get your parent or guardian's permission first." : undefined,
+  });
 }
 
 export function validateLogin(email: string, password: string): FieldErrors {
@@ -35,7 +46,7 @@ export function pendingVerification(body: unknown, status = 200): Pending | null
 
 export function fieldErrors(body: unknown): FieldErrors {
   const errors = record(record(body).errors);
-  return compact(Object.fromEntries((["name", "email", "password"] as const).map((key) => [key, typeof errors[key] === "string" ? errors[key] : undefined])));
+  return compact(Object.fromEntries((["name", "email", "password", "ageGroup", "acceptTerms", "guardianConfirmed"] as const).map((key) => [key, typeof errors[key] === "string" ? errors[key] : undefined])));
 }
 
 export const digits = (value: string) => value.replace(/\D/g, "").slice(0, 6);

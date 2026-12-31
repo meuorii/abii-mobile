@@ -1,7 +1,7 @@
 // The steps between typing an email and being signed in. Tickets stay in memory only, never in a URL or on disk.
 import { createContext, use, useState, type ReactNode } from "react";
 import { api, ApiError } from "@/lib/api";
-import { pendingVerification, type Pending } from "./logic";
+import { pendingVerification, type Pending, type Consent } from "./logic";
 import { useSession, type User } from "./session";
 
 const RESEND_AFTER = 60_000;
@@ -14,7 +14,7 @@ type Flow = {
   recovery: Recovery | null;
   /** "verify" means the email still needs its code. Signing in changes the session instead. */
   login: (email: string, password: string) => Promise<"signedIn" | "verify">;
-  register: (name: string, email: string, password: string) => Promise<void>;
+  register: (name: string, email: string, password: string, consent: Consent) => Promise<void>;
   verifyEmail: (code: string) => Promise<void>;
   resendVerification: () => Promise<string>;
   requestRecovery: (email: string) => Promise<void>;
@@ -54,10 +54,10 @@ export function AccountFlowProvider({ children }: { children: ReactNode }) {
     }
   }
 
-  async function register(name: Parameters<Flow["register"]>[0], email: Parameters<Flow["register"]>[1], password: Parameters<Flow["register"]>[2]): ReturnType<Flow["register"]> {
+  async function register(name: Parameters<Flow["register"]>[0], email: Parameters<Flow["register"]>[1], password: Parameters<Flow["register"]>[2], consent: Parameters<Flow["register"]>[3]): ReturnType<Flow["register"]> {
     let pending: Pending | null;
     try {
-      pending = pendingVerification(await post("register", { name, email, password }), 201);
+      pending = pendingVerification(await post("register", { name, email, password, ...consent }), 201);
       if (!pending) throw new ApiError("The server sent an unexpected response.", 201);
     } catch (error) {
       // The account can exist even when the email could not be sent.

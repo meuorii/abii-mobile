@@ -8,6 +8,7 @@ import { DeleteAccountSheet, PasswordSheet } from "@/components/account-sheets";
 import { Field } from "@/components/form";
 import { Hero } from "@/components/hero";
 import { Icon } from "@/components/icon";
+import { LegalLinks } from "@/components/legal-links";
 import { LinkRow } from "@/components/link-row";
 import { PressableScale } from "@/components/pressable-scale";
 import { isPending, Loaded } from "@/components/loaded";
@@ -97,6 +98,7 @@ export default function ProfileTab() {
                 <LinkRow icon="lock" title="Change Password" onPress={() => setSheet("password")} />
                 <LinkRow icon="user" title={data.profileImage ? "Profile Photo" : "Add Profile Photo"} description={data.profileImage ? "Change, crop or remove" : "Choose and crop a picture"} onPress={() => (data.profileImage ? setSheet("photo") : void changePhoto())} />
                 <LinkRow icon="trash" title="Delete Account" description="Permanently delete your account and its data" onPress={() => setSheet("delete")} />
+                <LegalLinks />
               </View>
             </>
           );
