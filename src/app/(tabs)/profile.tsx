@@ -108,15 +108,6 @@ export default function ProfileTab() {
       {logout.error ? <Notice tone="error">{logout.error}</Notice> : null}
       <Button label="Log out" variant="outline" busy={logout.busy} onPress={() => void logout.run(signOut)} />
 
-      {__DEV__ ? (
-        <>
-          <Text style={type.helper}>Developer tools (not shown in release builds)</Text>
-          <Button label="Components" variant="ghost" onPress={() => router.push("/components")} />
-          <Button label="Check connection" variant="ghost" onPress={() => router.push("/connection")} />
-          <Button label="Abii animation test" variant="ghost" onPress={() => router.push("/abii")} />
-        </>
-      ) : null}
-
       {sheet === "password" ? <PasswordSheet onClose={close} /> : null}
       {sheet === "delete" ? <DeleteAccountSheet onClose={close} /> : null}
       <ListSheet visible={sheet === "photo"} title="Profile photo" onClose={close}

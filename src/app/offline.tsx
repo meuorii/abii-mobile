@@ -10,7 +10,7 @@ export default function OfflineScreen() {
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.background }}>
       <Animated.View entering={appear} style={{ flex: 1, justifyContent: "center", padding: spacing.xl }}>
-        <OfflineState title={state.status === "offline" && state.storage ? "Saved login problem" : undefined} message={state.status === "offline" ? state.message : undefined} onRetry={() => void restore()} />
+        <OfflineState title={state.status === "offline" && state.storage ? "Saved login problem" : undefined} message={state.status === "offline" && state.storage ? state.message : undefined} onRetry={() => void restore()} />
       </Animated.View>
     </SafeAreaView>
   );

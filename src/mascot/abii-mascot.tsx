@@ -11,6 +11,7 @@ import { useOnScreen } from "./use-on-screen";
 const STILL_AT: Partial<Record<AbiiMood, number>> = {
   correct: 1, wrong: 0.8,
   "toast-success": 1.2, "toast-warning": 1, "toast-info": 1.8, "toast-error": 1.8,
+  "state-empty": 3, "state-error": 1.5, "state-offline": 1.5,
 };
 
 /** Crops from the design skill: head to about three-quarter body. */

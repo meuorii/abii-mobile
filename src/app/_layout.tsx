@@ -103,11 +103,6 @@ function Routes() {
           <Stack.Protected guard={state.status === "offline"}>
             <Stack.Screen name="offline" options={{ headerShown: false }} />
           </Stack.Protected>
-          <Stack.Protected guard={__DEV__ && state.status === "signedIn"}>
-            <Stack.Screen name="components" options={{ title: "Components" }} />
-            <Stack.Screen name="connection" options={{ title: "Connection" }} />
-            <Stack.Screen name="abii" options={{ title: "Abii test" }} />
-          </Stack.Protected>
         </Stack>
       ) : null}
       {phase !== "done" ? <Splash ready={!loading} wholeLoop={!booted} onLeave={leave} onDone={done} /> : null}

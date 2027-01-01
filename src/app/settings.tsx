@@ -19,7 +19,6 @@ import { fallbackTimezones } from "@/profile/timezones";
 import { useSoundsEnabled } from "@/sounds";
 import { useResource, useSubmit } from "@/subjects/data";
 import { spacing, type } from "@/theme";
-import { useOnboarding } from "@/onboarding/provider";
 
 type Settings = { targetSubjects?: number; defaultLandingPage?: string; subjectLayout?: "grid" | "list"; studyTimezone?: string };
 const LANDING = [["/dashboard", "Dashboard"], ["/subjects", "My Subjects"], ["/review", "Review"], ["/progress", "Progress"]].map(([value, label]) => ({ value: value!, label: label! }));
@@ -77,7 +76,6 @@ function Preferences({ saved, onSaved }: { saved: Settings; onSaved: () => Promi
 
       <Rise><SoundCard /></Rise>
 
-      {__DEV__ ? <Rise><ReplayOnboarding /></Rise> : null}
 
       <Rise><LinkRow icon="bell" title="Notifications" description="Choose what Abii tells you about" onPress={() => router.push("/notification-settings")} /></Rise>
 
@@ -112,12 +110,6 @@ function Preferences({ saved, onSaved }: { saved: Settings; onSaved: () => Promi
 }
 
 /** Development only, so onboarding can be watched again. */
-function ReplayOnboarding() {
-  const { reset } = useOnboarding();
-  const [done, setDone] = useState(false);
-  return <LinkRow icon="sparkle" title="Show onboarding again" description={done ? "Done. Log out to watch it." : "Development only"} onPress={() => { reset(); setDone(true); }} />;
-}
-
 function SoundCard() {
   const [sounds, setSounds] = useSoundsEnabled();
   return (

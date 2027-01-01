@@ -47,7 +47,7 @@ export default function SubjectsTab() {
           const allSubjects = subjects.data?.subjects ?? [];
           if (tab === "subjects") {
             const shown = allSubjects.filter((subject) => matches(subject.name, query));
-            if (!allSubjects.length) return <Rise><EmptyState title="No subjects yet" message="Create a subject and add flashcards to track your learning." action={{ label: "New Subject", onPress: () => setCreating(true) }} /></Rise>;
+            if (!allSubjects.length) return <Rise><EmptyState title="Start your first subject" message="One subject is enough to begin." action={{ label: "New Subject", onPress: () => setCreating(true) }} /></Rise>;
             if (!shown.length) return <Rise><EmptyState title="No matches" message="Try a different search." /></Rise>;
             return <SubjectList grouped subjects={shown} folders={allFolders} onChanged={reload} />;
           }
